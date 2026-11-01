@@ -37,7 +37,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Lire les en-têtes rend chaque page dynamique : Next.js peut alors apposer
   // le nonce de la Content-Security-Policy (src/proxy.ts) sur ses scripts.
-  await headers()
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="fr">
       <head>
@@ -49,6 +49,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <Providers>{children}</Providers>
+        {/* Suivi temps réel (portail Alpha Tech) : pages vues, erreurs, Web Vitals, sans cookie. */}
+        <script nonce={nonce} suppressHydrationWarning defer src="https://www.alphatechcongo.com/t.js" data-key="bce123074e55ef63d9f7d7e0" />
       </body>
     </html>
   )

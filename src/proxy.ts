@@ -26,7 +26,7 @@ function politique(nonce: string): string {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://*.supabase.co https://img.youtube.com https://i.ytimg.com https://upload.wikimedia.org",
     "media-src 'self' blob: https://*.supabase.co",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://www.gstatic.com https://challenges.cloudflare.com${dev ? ' ws:' : ''}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://www.gstatic.com https://challenges.cloudflare.com https://www.alphatechcongo.com${dev ? ' ws:' : ''}`,
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.openstreetmap.org https://maps.google.com https://www.google.com https://challenges.cloudflare.com",
     "worker-src 'self'",
     "manifest-src 'self'",
