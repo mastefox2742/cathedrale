@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AppState, View, Text, Pressable, StyleSheet, Platform, Image } from 'react-native'
+import { AppState, View, Text, Platform } from 'react-native'
 import * as LocalAuthentication from 'expo-local-authentication'
 import { supabase } from '../../services/supabase'
-import { colors, fonts, radius } from '../../theme/colors'
+import { useTheme, creerStyles } from '../../theme/theme'
+import { PrimaryButton, TuileIcone } from '../ui'
+import { Cascade } from '../mouvement'
 
 /**
  * Verrouillage automatique : pour une personne connectée, l'application se
@@ -14,6 +16,8 @@ import { colors, fonts, radius } from '../../theme/colors'
 const DELAI_MS = 10 * 60 * 1000
 
 export function VerrouApp({ children }: { children: ReactNode }) {
+  const { t } = useTheme()
+  const s = useStyles()
   const [verrouille, setVerrouille] = useState(false)
   const quitteA = useRef<number | null>(Date.now() - DELAI_MS) // démarrage = verrouillage si connecté
 
@@ -58,25 +62,19 @@ export function VerrouApp({ children }: { children: ReactNode }) {
       {children}
       {verrouille && (
         <View style={s.voile}>
-          <Image source={require('../../../assets/icon.png')} style={s.logo} />
-          <Text style={s.titre}>Application verrouillée</Text>
-          <Text style={s.texte}>Par sécurité, confirmez que c'est bien vous.</Text>
-          <Pressable onPress={deverrouiller} style={s.bouton}><Text style={s.boutonTexte}>Déverrouiller</Text></Pressable>
-          <Pressable onPress={async () => { await supabase.auth.signOut(); setVerrouille(false) }}>
-            <Text style={s.lien}>Se déconnecter</Text>
-          </Pressable>
+          <Cascade style={{ alignItems: 'center', gap: 14, alignSelf: 'stretch' }}>
+            <TuileIcone icone="mdi:cross" ton="plein" taille={72} />
+            <Text style={[t.grand, { textAlign: 'center' }]}>Application verrouillée</Text>
+            <Text style={[t.sous, { textAlign: 'center' }]}>Par sécurité, confirmez que c'est bien vous.</Text>
+            <PrimaryButton icon="lock-key" label="Déverrouiller" onPress={deverrouiller} style={{ marginTop: 8, minWidth: 220 }} />
+            <PrimaryButton petit variante="clair" label="Se déconnecter" onPress={async () => { await supabase.auth.signOut(); setVerrouille(false) }} />
+          </Cascade>
         </View>
       )}
     </>
   )
 }
 
-const s = StyleSheet.create({
-  voile: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
-  logo: { width: 72, height: 72, borderRadius: 36 },
-  titre: { fontFamily: fonts.heading, fontSize: 22, color: colors.primary },
-  texte: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, textAlign: 'center' },
-  bouton: { backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: 13, paddingHorizontal: 32, marginTop: 8 },
-  boutonTexte: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.primaryForeground },
-  lien: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textDecorationLine: 'underline', marginTop: 6 },
-})
+const useStyles = creerStyles(d => ({
+  voile: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, backgroundColor: d.background, justifyContent: 'center', padding: 32 },
+}))

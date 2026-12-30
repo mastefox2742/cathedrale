@@ -1,18 +1,28 @@
+import * as Location from 'expo-location'
+import { useRoute } from '@react-navigation/native'
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, Linking, TextInput } from 'react-native'
+import { View, Text, Alert, Linking } from 'react-native'
 import { Screen } from '../components/Screen'
-import { BackHeader } from '../components/ui'
+import { BackHeader, Card, TuileIcone, EtatVide, PrimaryButton, ChampRecherche } from '../components/ui'
+import { Appui, Apparition, Cascade } from '../components/mouvement'
 import { Icon } from '../components/Icon'
-import { SkeletonList } from '../components/Skeleton'
-import { colors, fonts, radius } from '../theme/colors'
-import { getParoisses, getParoisseCourante, setParoisseCourante, type Paroisse } from '../services/paroisses'
+import { SkeletonRowList } from '../components/Skeleton'
+import { alpha } from '../theme/design'
+import { heureLisible } from '../lib/dates'
+import { useTheme, creerStyles } from '../theme/theme'
+import { getParoisses, laPlusProche, getParoisseCourante, setParoisseCourante, type Paroisse } from '../services/paroisses'
 
 export function ParoissesScreen() {
+  const { d, t } = useTheme()
+  const styles = useStyles()
+  const route = useRoute<any>()
+  const [localisation, setLocalisation] = useState(false)
+  const [distance, setDistance] = useState<{ id: string; texte: string } | null>(null)
   const [paroisses, setParoisses] = useState<Paroisse[]>([])
   const [loading, setLoading] = useState(true)
   const [recherche, setRecherche] = useState('')
   const [courante, setCourante] = useState(getParoisseCourante())
-  const [ouverte, setOuverte] = useState<string | null>(null)
+  const [ouverte, setOuverte] = useState<string | null>(route.params?.id ?? null)
 
   useEffect(() => {
     getParoisses().then(setParoisses).catch(() => setParoisses([])).finally(() => setLoading(false))
@@ -23,81 +33,81 @@ export function ParoissesScreen() {
     setCourante(id)
   }
 
+  async function autourDeMoi() {
+    setLocalisation(true)
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync()
+      if (status !== 'granted') { Alert.alert('Position non autorisée', 'Cherchez votre paroisse par son nom ou son quartier.'); return }
+      const pos = await Location.getCurrentPositionAsync({})
+      const res = laPlusProche(paroisses, pos.coords.latitude, pos.coords.longitude)
+      if (!res) { Alert.alert('Aucune paroisse trouvée', 'Cherchez votre paroisse par son nom ou son quartier.'); return }
+      setRecherche('')
+      setDistance({ id: res.paroisse.id, texte: `La plus proche, à ${res.km < 1 ? Math.round(res.km * 1000) + ' m' : res.km.toFixed(1).replace('.', ',') + ' km'}` })
+      setOuverte(res.paroisse.id)
+    } catch {
+      Alert.alert('Position indisponible', 'Cherchez votre paroisse par son nom ou son quartier.')
+    } finally {
+      setLocalisation(false)
+    }
+  }
+
   const q = recherche.trim().toLowerCase()
+  // La plus proche, ou celle choisie dans la recherche, passe en premier.
+  const aMontrer = distance?.id ?? route.params?.id
   const liste = paroisses.filter(p => !q || `${p.nom} ${p.quartier ?? ''} ${p.cure ?? ''}`.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.id === aMontrer) - Number(a.id === aMontrer))
 
   return (
-    <Screen>
-      <BackHeader title="Paroisses" subtitle="Annuaire de l'archidiocèse de Brazzaville" />
-      <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 12 }}>
-        <View style={styles.search}>
-          <Icon name="magnifying-glass" size={16} color={colors.mutedForeground} />
-          <TextInput value={recherche} onChangeText={setRecherche} placeholder="Nom, quartier, curé…" placeholderTextColor={colors.mutedForeground} style={styles.input} />
-        </View>
+    <Screen entete={<BackHeader title="Trouver une paroisse" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        <PrimaryButton icon="map-pin" label="La plus proche de moi" chargement={localisation} disabled={paroisses.length === 0} onPress={autourDeMoi} />
+        <ChampRecherche value={recherche} onChangeText={setRecherche} placeholder="Nom ou quartier" />
 
-        {loading ? <SkeletonList count={4} /> : liste.length === 0 ? (
-          <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 30 }]}>Aucune paroisse trouvée.</Text>
+        {loading ? <SkeletonRowList count={5} /> : liste.length === 0 ? (
+          <EtatVide icone="church" texte={paroisses.length ? 'Aucune paroisse ne correspond à cette recherche.' : "L'annuaire n'est pas disponible pour le moment. Vérifiez votre connexion."} />
         ) : liste.map(p => {
           const estCourante = p.id === courante
+          const ouvert = ouverte === p.id
           const dimanche = p.horaires.messes?.find(m => /dimanche/i.test(m.jour))
           return (
-            <View key={p.id} style={[styles.card, estCourante && { borderColor: colors.accent }]}>
-              <Pressable onPress={() => setOuverte(ouverte === p.id ? null : p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={styles.iconTile}><Icon name="church" size={20} color={colors.primaryForeground} /></View>
+            <Card key={p.id} style={[{ padding: 0 }, estCourante && { borderColor: d.accent }]}>
+              <Appui onPress={() => setOuverte(ouvert ? null : p.id)} enfoncement={0.985} accessibilityState={{ expanded: ouvert }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+                <TuileIcone icone="church" ton={estCourante ? 'plein' : 'bleu'} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.titre}>{p.nom}</Text>
-                  {p.quartier && <Text style={styles.muted}>{p.quartier}</Text>}
-                  {dimanche && <Text style={styles.meta}>Dimanche : {dimanche.horaires.join(' · ')}</Text>}
+                  <Text style={t.titre}>{p.nom}</Text>
+                  {estCourante && <Text style={t.or}>Ma paroisse</Text>}
+                  {distance?.id === p.id && <Text style={t.or}>{distance.texte}</Text>}
+                  {p.quartier && <Text style={t.petit}>{p.quartier}</Text>}
+                  {dimanche && <Text style={t.or}>Dimanche : {dimanche.horaires.map(heureLisible).join(', ')}</Text>}
                 </View>
-                <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-              </Pressable>
+                <View style={{ transform: [{ rotate: ouvert ? '-90deg' : '90deg' }] }}><Icon name="caret-right" size={18} color={d.mutedForeground} /></View>
+              </Appui>
 
-              {ouverte === p.id && (
-                <View style={{ marginTop: 12, gap: 8 }}>
-                  {p.description && <Text style={styles.corps}>{p.description}</Text>}
-                  {p.cure && <Text style={styles.corps}>Curé : {p.cure}</Text>}
+              {ouvert && (
+                <Apparition style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+                  {p.description && <Text style={t.corps}>{p.description}</Text>}
+                  {p.cure && <Text style={t.sous}>Curé : {p.cure}</Text>}
+                  {p.adresse && <Text style={t.sous}>{p.adresse}</Text>}
                   {(p.horaires.messes ?? []).map(m => (
-                    <View key={m.jour} style={styles.row}><Text style={styles.muted}>{m.jour}</Text><Text style={styles.meta}>{m.horaires.join(' · ')}</Text></View>
+                    <View key={m.jour} style={styles.horaire}><Text style={[t.sous, { flex: 1 }]}>{m.jour}</Text><Text style={t.fort}>{m.horaires.map(heureLisible).join(', ')}</Text></View>
                   ))}
-                  {p.adresse && <Text style={styles.corps}>📍 {p.adresse}</Text>}
-                  {p.telephone && (
-                    <Pressable onPress={() => Linking.openURL(`tel:${p.telephone!.replace(/\s/g, '')}`)} style={styles.lien}>
-                      <Icon name="phone" size={14} color={colors.primary} /><Text style={styles.lienTxt}>{p.telephone}</Text>
-                    </Pressable>
-                  )}
-                  {p.latitude != null && p.longitude != null && (
-                    <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=17/${p.latitude}/${p.longitude}`)} style={styles.lien}>
-                      <Icon name="map-pin" size={14} color={colors.primary} /><Text style={styles.lienTxt}>Voir le plan</Text>
-                    </Pressable>
-                  )}
-                </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {p.telephone && <PrimaryButton petit variante="clair" icon="phone" label="Appeler" onPress={() => Linking.openURL(`tel:${p.telephone!.replace(/\s/g, '')}`)} />}
+                    {p.latitude != null && p.longitude != null && (
+                      <PrimaryButton petit variante="clair" icon="map-pin" label="Voir le plan" onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=17/${p.latitude}/${p.longitude}`)} />
+                    )}
+                    {!estCourante && <PrimaryButton petit icon="check-circle" label="C'est ma paroisse" onPress={() => choisir(p.id)} />}
+                  </View>
+                </Apparition>
               )}
-
-              {estCourante ? (
-                <Text style={[styles.meta, { marginTop: 10 }]}>✓ Ma paroisse</Text>
-              ) : (
-                <Pressable onPress={() => choisir(p.id)} style={styles.choisir}><Text style={styles.choisirTxt}>Choisir cette paroisse</Text></Pressable>
-              )}
-            </View>
+            </Card>
           )
         })}
-      </View>
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12 },
-  input: { flex: 1, paddingVertical: 10, fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16 },
-  iconTile: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  titre: { fontFamily: fonts.heading, fontSize: 15, color: colors.foreground },
-  muted: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-  meta: { fontFamily: fonts.sansSemiBold, fontSize: 11, color: colors.accent, marginTop: 2 },
-  corps: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 19, color: colors.foreground },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  lien: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lienTxt: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.primary, textDecorationLine: 'underline' },
-  choisir: { marginTop: 12, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: colors.primary },
-  choisirTxt: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.primaryForeground },
-})
+const useStyles = creerStyles(d => ({
+  horaire: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: alpha(d.border, 0.6) },
+}))

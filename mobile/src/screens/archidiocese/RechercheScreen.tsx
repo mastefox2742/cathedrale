@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { View, Text, ScrollView, TextInput, Linking } from 'react-native'
+import { TuileIcone, EtatVide } from '../../components/ui'
+import { Appui } from '../../components/mouvement'
 import { DesignIcon } from '../../components/DesignIcon'
+import { r, f, ombre, alpha } from '../../theme/design'
+import { useTheme, creerStyles } from '../../theme/theme'
 import type { DesignIconName } from '../../theme/design-icons'
-import { d, r, f, ombre } from '../../theme/design'
-import { getParoisses, setParoisseCourante, type Paroisse } from '../../services/paroisses'
+import { getParoisses, type Paroisse } from '../../services/paroisses'
 import { getVideos, compterVue, type Video } from '../../services/mediation'
 import { getParcoursPublies, type Parcours } from '../../services/parcours'
 import { getAnnonces, type Annonce } from '../../services/annonces'
@@ -17,6 +20,8 @@ const normaliser = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 interface Resultat { cle: string; icon: DesignIconName; groupe: string; titre: string; sous: string; ouvrir: () => void }
 
 export function RechercheScreen() {
+  const { d, t } = useTheme()
+  const s = useStyles()
   const navigation = useNavigation<any>()
   const insets = useSafeAreaInsets()
   const [q, setQ] = useState('')
@@ -39,11 +44,11 @@ export function RechercheScreen() {
     return [
       ...paroisses.filter(p => ok(p.nom, p.quartier, p.adresse, p.cure)).map(p => ({
         cle: 'p' + p.id, icon: 'solar:buildings-bold' as const, groupe: 'Paroisse', titre: p.nom, sous: [p.quartier, p.adresse].filter(Boolean).join(' · '),
-        ouvrir: () => { setParoisseCourante(p.id); navigation.navigate('Plus', { screen: 'Paroisse' }) },
+        ouvrir: () => navigation.navigate('Paroisses', { id: p.id }),
       })),
       ...parcours.filter(p => ok(p.titre, p.description)).map(p => ({
         cle: 'c' + p.id, icon: 'solar:compass-bold' as const, groupe: 'Parcours', titre: p.titre, sous: p.description,
-        ouvrir: () => navigation.navigate('Parcours', { screen: 'ParcoursArchidiocese', params: { type: p.type } }),
+        ouvrir: () => navigation.navigate('ParcoursArchidiocese', { type: p.type }),
       })),
       ...videos.filter(v => ok(v.titre, v.theme, v.intervenant)).map(v => ({
         cle: 'v' + v.id, icon: 'solar:play-circle-bold' as const, groupe: 'Vidéo', titre: v.titre, sous: [v.theme, v.intervenant].filter(Boolean).join(' · '),
@@ -51,7 +56,7 @@ export function RechercheScreen() {
       })),
       ...annonces.filter(a => ok(a.titre, a.desc)).map(a => ({
         cle: 'a' + (a.id ?? a.titre), icon: 'solar:bell-linear' as const, groupe: 'Annonce', titre: a.titre, sous: a.desc,
-        ouvrir: () => navigation.navigate('Plus', { screen: 'Annonces' }),
+        ouvrir: () => navigation.navigate('Annonces'),
       })),
     ].slice(0, 50)
   }, [q, paroisses, parcours, videos, annonces, navigation])
@@ -59,51 +64,46 @@ export function RechercheScreen() {
   return (
     <View style={s.page}>
       <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={() => navigation.goBack()} style={s.rond} accessibilityLabel="Retour">
-          <DesignIcon name="solar:arrow-left-linear" size={18} color={d.primary} />
-        </Pressable>
+        <Appui onPress={() => navigation.goBack()} style={s.rond} accessibilityLabel="Retour">
+          <DesignIcon name="solar:arrow-left-linear" size={20} color={d.titre} />
+        </Appui>
         <View style={s.champ}>
           <DesignIcon name="solar:magnifer-linear" size={16} color={d.mutedForeground} />
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Paroisse, vidéo, parcours, annonce…"
+          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Rechercher…"
             placeholderTextColor={d.mutedForeground} style={s.saisie} returnKeyType="search" />
         </View>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
         {q.trim().length < 2 ? (
-          <Text style={s.aide}>Tapez au moins deux lettres pour rechercher dans tout l'archidiocèse.</Text>
+          <EtatVide icone="solar:magnifer-linear" texte="Écrivez ce que vous cherchez : une paroisse, une vidéo, une annonce…" />
         ) : resultats.length === 0 ? (
-          <Text style={s.aide}>Aucun résultat pour « {q.trim()} ».</Text>
+          <EtatVide icone="solar:magnifer-linear" texte={`Aucun résultat pour « ${q.trim()} ».`} />
         ) : resultats.map(res => (
-          <Pressable key={res.cle} onPress={res.ouvrir} style={[s.carte, ombre.xs]}>
-            <View style={s.icone}><DesignIcon name={res.icon} size={18} color={d.accent} /></View>
+          <Appui key={res.cle} onPress={res.ouvrir} style={[s.carte, ombre.xs]}>
+            <TuileIcone icone={res.icon} ton="or" />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={s.groupe}>{res.groupe.toUpperCase()}</Text>
-              <Text style={s.titre} numberOfLines={1}>{res.titre}</Text>
-              {!!res.sous && <Text style={s.sous} numberOfLines={1}>{res.sous}</Text>}
+              <Text style={t.sur}>{res.groupe}</Text>
+              <Text style={t.titre} numberOfLines={1}>{res.titre}</Text>
+              {!!res.sous && <Text style={t.petit} numberOfLines={1}>{res.sous}</Text>}
             </View>
             <DesignIcon name="solar:alt-arrow-right-linear" size={16} color={d.mutedForeground} />
-          </Pressable>
+          </Appui>
         ))}
       </ScrollView>
     </View>
   )
 }
 
-const s = StyleSheet.create({
+const useStyles = creerStyles(d => ({
   page: { flex: 1, backgroundColor: d.background },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: d.alpha(d.card, 0.95), borderBottomWidth: 1, borderBottomColor: d.alpha(d.border, 0.7),
+    backgroundColor: d.card, borderBottomWidth: 1, borderBottomColor: alpha(d.border, 0.7),
     paddingHorizontal: 16, paddingBottom: 12,
   },
-  rond: { width: 36, height: 36, borderRadius: r.full, backgroundColor: d.secondary, alignItems: 'center', justifyContent: 'center' },
-  champ: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: d.secondary, borderRadius: r.full, paddingHorizontal: 12, height: 38 },
-  saisie: { flex: 1, fontFamily: f.regular, fontSize: 13, color: d.foreground, paddingVertical: 0 },
-  aide: { fontFamily: f.regular, fontSize: 12, color: d.mutedForeground, textAlign: 'center', paddingVertical: 24 },
-  carte: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: d.card, borderWidth: 1, borderColor: d.border, borderRadius: r.xl, padding: 12 },
-  icone: { width: 36, height: 36, borderRadius: r.lg, backgroundColor: d.alpha(d.accent, 0.15), alignItems: 'center', justifyContent: 'center' },
-  groupe: { fontFamily: f.bold, fontSize: 9, color: d.accent },
-  titre: { fontFamily: f.bold, fontSize: 13, color: d.primary },
-  sous: { fontFamily: f.regular, fontSize: 11, color: d.mutedForeground },
-})
+  rond: { width: 46, height: 46, borderRadius: r.full, backgroundColor: d.secondary, alignItems: 'center', justifyContent: 'center' },
+  champ: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: d.secondary, borderRadius: r.full, paddingHorizontal: 14, height: 44 },
+  saisie: { flex: 1, fontFamily: f.regular, fontSize: 16, color: d.foreground, paddingVertical: 0 },
+  carte: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: d.card, borderWidth: 1, borderColor: alpha(d.border, 0.8), borderRadius: r.xl, padding: 14 },
+}))

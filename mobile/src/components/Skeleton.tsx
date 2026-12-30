@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { View, Animated, StyleSheet, type ViewStyle, type StyleProp } from 'react-native'
-import { colors, radius } from '../theme/colors'
+import { View, Animated, type ViewStyle, type StyleProp } from 'react-native'
+import { r } from '../theme/design'
+import { creerStyles } from '../theme/theme'
 
 export function SkeletonBlock({ style }: { style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles()
   const pulse = useRef(new Animated.Value(0.4)).current
 
   useEffect(() => {
@@ -20,10 +22,11 @@ export function SkeletonBlock({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 export function SkeletonCard() {
+  const styles = useStyles()
   return (
     <View style={styles.card}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-        <SkeletonBlock style={{ width: 90, height: 20, borderRadius: radius.full }} />
+        <SkeletonBlock style={{ width: 90, height: 20, borderRadius: r.full }} />
         <SkeletonBlock style={{ width: 50, height: 14 }} />
       </View>
       <SkeletonBlock style={{ width: '80%', height: 18, marginBottom: 8 }} />
@@ -42,9 +45,10 @@ export function SkeletonList({ count = 3 }: { count?: number }) {
 }
 
 export function SkeletonRow() {
+  const styles = useStyles()
   return (
     <View style={styles.row}>
-      <SkeletonBlock style={{ width: 46, height: 46, borderRadius: radius.md }} />
+      <SkeletonBlock style={{ width: 46, height: 46, borderRadius: r.lg }} />
       <View style={{ flex: 1, gap: 6 }}>
         <SkeletonBlock style={{ width: '40%', height: 11 }} />
         <SkeletonBlock style={{ width: '85%', height: 14 }} />
@@ -62,8 +66,8 @@ export function SkeletonRowList({ count = 3 }: { count?: number }) {
   )
 }
 
-const styles = StyleSheet.create({
-  block: { backgroundColor: colors.border, borderRadius: radius.sm },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 14 },
-})
+const useStyles = creerStyles(d => ({
+  block: { backgroundColor: d.muted, borderRadius: 8 },
+  card: { backgroundColor: d.card, borderWidth: 1, borderColor: d.border, borderRadius: r.xl, padding: 18 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: d.card, borderWidth: 1, borderColor: d.border, borderRadius: r.xl, padding: 14 },
+}))

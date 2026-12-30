@@ -7,7 +7,7 @@ export type TypeParcours = 'decouvrir' | 'conversion' | 'approfondir' | 'neuvain
 export const TYPE_PARCOURS: Record<TypeParcours, { titre: string; accroche: string }> = {
   decouvrir: { titre: 'Je découvre la foi', accroche: 'Pour les curieux, ceux qui cherchent, ceux qui doutent.' },
   conversion: { titre: 'Je veux me convertir', accroche: 'Devenir chrétien : les étapes, un accompagnement.' },
-  approfondir: { titre: 'Approfondir ma foi', accroche: 'Bible, doctrine, vie spirituelle, engagement.' },
+  approfondir: { titre: "J'approfondis ma foi", accroche: 'Bible, doctrine, vie spirituelle, engagement.' },
   neuvaine: { titre: 'Neuvaines', accroche: 'Neuf jours de prière confiante.' },
   retraite: { titre: 'Retraites en ligne', accroche: 'Quelques jours pour se poser avec Dieu.' },
   formation_staff: { titre: 'Formations du staff', accroche: 'Pour les catéchistes et encadrants.' },

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
+import { View, Text, Alert } from 'react-native'
 import { Screen } from '../components/Screen'
-import { Icon } from '../components/Icon'
+import { BackHeader, Card, TuileIcone, Badge, EtatVide, Chip, BandePuces, PrimaryButton } from '../components/ui'
+import { Cascade } from '../components/mouvement'
 import { SkeletonList } from '../components/Skeleton'
-import { colors, fonts, radius } from '../theme/colors'
+import { alpha } from '../theme/design'
+import { useTheme, creerStyles } from '../theme/theme'
 import { getCours, type Cours, type NiveauType } from '../services/catechisme'
 import { supabase } from '../services/supabase'
 import { getMesFormations, demarrerFormation, terminerFormation, type StatutFormation } from '../services/formations'
@@ -17,6 +19,8 @@ const FILTERS: { label: string; niveau: NiveauType | 'tous' }[] = [
 ]
 
 export function FormationsScreen() {
+  const { d, t } = useTheme()
+  const styles = useStyles()
   const navigation = useNavigation<any>()
   const [filter, setFilter] = useState<NiveauType | 'tous'>('tous')
   const [cours, setCours] = useState<Cours[]>([])
@@ -40,9 +44,9 @@ export function FormationsScreen() {
   function handleCta(coursId: string | undefined) {
     if (!coursId) return
     if (!userId) {
-      Alert.alert('Connexion requise', 'Connecte-toi pour suivre ta progression sur ce parcours.', [
+      Alert.alert('Connexion requise', 'Connectez-vous pour suivre votre progression sur ce parcours.', [
         { text: 'Annuler', style: 'cancel' },
-        { text: 'Se connecter', onPress: () => navigation.navigate('Plus', { screen: 'Connexion' }) },
+        { text: 'Se connecter', onPress: () => navigation.navigate('Connexion') },
       ])
       return
     }
@@ -59,105 +63,41 @@ export function FormationsScreen() {
   const visible = filter === 'tous' ? cours : cours.filter((c) => c.niveau === filter)
 
   return (
-    <Screen scroll={false}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
-        <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.title}>Formations & Parcours</Text>
-            <Text style={styles.mutedSm}>Grandir dans la foi à chaque étape de la vie</Text>
-          </View>
-          <View style={styles.iconTile}><Icon name="graduation-cap" size={20} color={colors.primary} /></View>
-        </View>
-        <Pressable onPress={() => navigation.navigate('Plus', { screen: 'Jeunesse' })} style={styles.jeunesseLink}>
-          <Icon name="users-three" size={14} color={colors.accent} />
-          <Text style={styles.jeunesseLinkText}>Découvrir l'Espace Jeunesse</Text>
-          <Icon name="caret-right" size={13} color={colors.accent} />
-        </Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 6, paddingVertical: 14, alignItems: 'flex-start' }}>
-        {FILTERS.map((f) => {
-          const active = filter === f.niveau
+    <Screen entete={<BackHeader title="Le catéchisme" />}>
+      <BandePuces>
+        {FILTERS.map(x => <Chip key={x.label} label={x.label} active={filter === x.niveau} onPress={() => setFilter(x.niveau)} />)}
+      </BandePuces>
+      <Cascade style={{ paddingHorizontal: 16, gap: 12 }}>
+        {loading ? <SkeletonList count={3} /> : visible.length === 0 ? (
+          <EtatVide icone="graduation-cap" texte="Les cours de catéchisme seront bientôt disponibles." />
+        ) : visible.map(p => {
+          const statut = p.id ? progress[p.id] : undefined
           return (
-            <Pressable key={f.label} onPress={() => setFilter(f.niveau)} style={[styles.tag, active && styles.tagActive]}>
-              <Text style={[styles.tagText, active && styles.tagTextActive]}>{f.label}</Text>
-            </Pressable>
+            <Card key={p.id}>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <TuileIcone emoji={p.emoji} />
+                <View style={{ flex: 1 }}>
+                  <Text style={t.sur}>{p.tranche}</Text>
+                  <Text style={[t.titre, { fontSize: 17 }]}>{p.titre}</Text>
+                </View>
+                {statut === 'termine' && <Badge label="Terminé" color={d.chart3} background={alpha(d.chart3, 0.12)} />}
+                {statut === 'en_cours' && <Badge label="En cours" color={d.or} background={alpha(d.accent, 0.15)} />}
+              </View>
+              <Text style={[t.sous, { marginTop: 10 }]}>{p.description}</Text>
+              <View style={styles.pied}>
+                <Text style={[t.petit, { flex: 1 }]}>{p.totalModules} leçons</Text>
+                {statut !== 'termine' && (
+                  <PrimaryButton petit variante={statut ? 'clair' : 'plein'} label={statut === 'en_cours' ? 'Marquer terminé' : 'Commencer'} onPress={() => handleCta(p.id)} />
+                )}
+              </View>
+            </Card>
           )
         })}
-      </ScrollView>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <SkeletonList count={3} />
-        ) : visible.length === 0 ? (
-          <Text style={[styles.mutedSm, { textAlign: 'center', paddingVertical: 30 }]}>Les parcours seront disponibles prochainement.</Text>
-        ) : (
-          visible.map((p) => {
-            const statut = p.id ? progress[p.id] : undefined
-            const ctaLabel = statut === 'termine' ? 'Terminé' : statut === 'en_cours' ? 'Marquer terminé' : 'Commencer'
-            return (
-              <Pressable key={p.id} style={styles.card} onPress={() => handleCta(p.id)} disabled={statut === 'termine'}>
-                <View style={styles.rowBetween}>
-                  <View style={[styles.badge, { backgroundColor: `${p.couleur}22` }]}>
-                    <Text style={[styles.badgeText, { color: p.couleur }]}>{p.tranche}</Text>
-                  </View>
-                  <View style={styles.metaRow}>
-                    {statut === 'termine' ? (
-                      <>
-                        <Icon name="check-circle" size={13} color={colors.chart3} />
-                        <Text style={[styles.mutedSm, { color: colors.chart3 }]}>Terminé</Text>
-                      </>
-                    ) : statut === 'en_cours' ? (
-                      <>
-                        <Icon name="clock" size={13} color={colors.accent} />
-                        <Text style={[styles.mutedSm, { color: colors.accent }]}>En cours</Text>
-                      </>
-                    ) : (
-                      <>
-                        <Icon name="clock" size={13} color={colors.mutedForeground} />
-                        <Text style={styles.mutedSm}>{p.totalModules} modules</Text>
-                      </>
-                    )}
-                  </View>
-                </View>
-                <Text style={styles.cardTitre}>{p.emoji} {p.titre}</Text>
-                <Text style={[styles.mutedSm, { lineHeight: 17 }]}>{p.description}</Text>
-                <View style={styles.divider} />
-                <View style={styles.rowBetween}>
-                  <Text style={styles.freeText}>Accès libre</Text>
-                  {statut !== 'termine' && (
-                    <View style={[styles.ctaBtn, { backgroundColor: p.couleur }]}>
-                      <Text style={[styles.ctaText, { color: '#fff' }]}>{ctaLabel}</Text>
-                      <Icon name="arrow-right" size={12} color="#fff" />
-                    </View>
-                  )}
-                </View>
-              </Pressable>
-            )
-          })
-        )}
-      </ScrollView>
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  jeunesseLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, alignSelf: 'flex-start' },
-  jeunesseLinkText: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.accent },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontFamily: fonts.heading, fontSize: 21, color: colors.primary },
-  mutedSm: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
-  iconTile: { width: 40, height: 40, borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  tagActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tagText: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.mutedForeground },
-  tagTextActive: { color: colors.primaryForeground, fontFamily: fonts.sansSemiBold },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 18, gap: 6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full },
-  badgeText: { fontFamily: fonts.sansBold, fontSize: 10, textTransform: 'uppercase' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  cardTitre: { fontFamily: fonts.heading, fontSize: 16, color: colors.foreground, marginTop: 4 },
-  divider: { height: 1, backgroundColor: 'rgba(217,224,229,0.5)', marginVertical: 4 },
-  freeText: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.chart3 },
-  ctaBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.md },
-  ctaText: { fontFamily: fonts.sansSemiBold, fontSize: 12 },
-})
+const useStyles = creerStyles(d => ({
+  pied: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: alpha(d.border, 0.6) },
+}))

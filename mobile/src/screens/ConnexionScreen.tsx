@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TextInput, Pressable, Alert, ActivityIndicator, Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { Session } from '@supabase/supabase-js'
+import { View, Text, ActivityIndicator, Alert, Linking } from 'react-native'
 import { Screen } from '../components/Screen'
+import { BackHeader, Card, TuileIcone, TitreSection, LigneLien, Badge, PrimaryButton, Champ } from '../components/ui'
+import { Appui, Cascade } from '../components/mouvement'
 import { Icon } from '../components/Icon'
-import { colors, fonts, radius } from '../theme/colors'
+import { DesignIcon } from '../components/DesignIcon'
+import { r, f, ombre, alpha } from '../theme/design'
+import { useTheme, creerStyles } from '../theme/theme'
 import { supabase } from '../services/supabase'
 import { getMesRoles } from '../services/staff'
 import { getMesFormations, type FormationProgress } from '../services/formations'
@@ -18,13 +22,8 @@ type Mode = 'login' | 'register'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function formatMemberSince(iso: string | undefined) {
-  if (!iso) return null
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
 export function ConnexionScreen() {
-  const navigation = useNavigation<any>()
+  const { d } = useTheme()
   const [session, setSession] = useState<Session | null | undefined>(undefined)
 
   // Compte équipé de la double authentification : code demandé après le mot de passe.
@@ -45,17 +44,15 @@ export function ConnexionScreen() {
 
   if (session === undefined) {
     return (
-      <Screen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 120 }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+      <Screen entete={<BackHeader title="Mon espace" />}>
+        <ActivityIndicator color={d.titre} style={{ marginTop: 80 }} />
       </Screen>
     )
   }
 
   if (session && codeRequis) {
     return (
-      <Screen>
+      <Screen entete={<BackHeader title="Mon espace" />}>
         <CodeMfa onSucces={() => setCodeRequis(false)} onAnnuler={() => { supabase.auth.signOut() }} />
       </Screen>
     )
@@ -64,6 +61,8 @@ export function ConnexionScreen() {
 }
 
 function ProfilView({ session }: { session: Session }) {
+  const { d, t } = useTheme()
+  const styles = useStyles()
   const navigation = useNavigation<any>()
   const [estStaff, setEstStaff] = useState(false)
   useEffect(() => { getMesRoles(session.user.id).then(r => setEstStaff(r.estStaff)).catch(() => {}) }, [session.user.id])
@@ -73,7 +72,6 @@ function ProfilView({ session }: { session: Session }) {
   const [loadingFormations, setLoadingFormations] = useState(true)
   const [prochaineLecon, setProchaineLecon] = useState<{ cours: Cours; module: Module } | null>(null)
   const email = session.user.email ?? ''
-  const memberSince = formatMemberSince(session.user.created_at)
   const initial = email.charAt(0).toUpperCase() || '?'
 
   useEffect(() => {
@@ -106,127 +104,53 @@ function ProfilView({ session }: { session: Session }) {
   }
 
   return (
-    <Screen>
-      <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
-        <Text style={styles.mutedSm}>Espace Membre</Text>
-
-        <View style={styles.profileHeader}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{initial}</Text></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Bonjour</Text>
-            <Text style={[styles.mutedSm, { marginTop: 2 }]} numberOfLines={1}>{email}</Text>
+    <Screen entete={<BackHeader title="Mon espace" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        <View style={[styles.profil, ombre.sm]}>
+          <View style={styles.avatar}><Text style={styles.avatarTexte}>{initial}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[t.grand, { color: d.white }]}>Bonjour</Text>
+            <Text style={[t.sous, { color: alpha(d.white, 0.8) }]} numberOfLines={1}>{email}</Text>
           </View>
         </View>
-
-        <View style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <Icon name="envelope" size={16} color={colors.primary} />
-            <View>
-              <Text style={styles.infoLabel}>Adresse email</Text>
-              <Text style={styles.infoValue}>{email}</Text>
-            </View>
-          </View>
-          {memberSince && (
-            <>
-              <View style={styles.divider} />
-              <View style={styles.infoRow}>
-                <Icon name="calendar-blank" size={16} color={colors.primary} />
-                <View>
-                  <Text style={styles.infoLabel}>Membre depuis</Text>
-                  <Text style={styles.infoValue}>{memberSince}</Text>
-                </View>
-              </View>
-            </>
-          )}
-        </View>
-
-        <Text style={[styles.mutedSm, { marginTop: 22, marginBottom: 10 }]}>Mes formations</Text>
-        {loadingFormations ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : mesFormations.length === 0 ? (
-          <View style={styles.emptyFormations}>
-            <Icon name="book-open" size={20} color={colors.mutedForeground} />
-            <Text style={[styles.mutedSm, { flex: 1 }]}>Aucune formation commencée pour l'instant.</Text>
-          </View>
-        ) : (
-          <View style={{ gap: 8 }}>
-            {mesFormations.map((f) => {
-              const c = coursMap[f.cours_id]
-              return (
-                <View key={f.id} style={styles.formationRow}>
-                  <Text style={{ fontSize: 18 }}>{c?.emoji ?? '📘'}</Text>
-                  <Text style={[styles.quickRowText, { flex: 1 }]} numberOfLines={1}>{c?.titre ?? 'Formation'}</Text>
-                  {f.statut === 'termine' ? (
-                    <>
-                      <View style={[styles.statutPill, { backgroundColor: 'rgba(46,125,91,0.1)' }]}>
-                        <Icon name="check-circle" size={12} color={colors.chart3} />
-                        <Text style={[styles.statutPillText, { color: colors.chart3 }]}>Terminé</Text>
-                      </View>
-                      <Pressable onPress={() => Linking.openURL(`${process.env.EXPO_PUBLIC_SITE_URL}/attestation/${f.cours_id}`)}>
-                        <Text style={styles.attestationLink}>Attestation</Text>
-                      </Pressable>
-                    </>
-                  ) : (
-                    <View style={[styles.statutPill, { backgroundColor: 'rgba(200,155,60,0.1)' }]}>
-                      <Icon name="clock" size={12} color={colors.accent} />
-                      <Text style={[styles.statutPillText, { color: colors.accent }]}>En cours</Text>
-                    </View>
-                  )}
-                </View>
-              )
-            })}
-          </View>
-        )}
 
         {prochaineLecon && (
-          <Pressable onPress={() => navigation.navigate('Plus', { screen: 'Formations' })} style={styles.prochaineLeconCard}>
-            <Text style={{ fontSize: 24 }}>{prochaineLecon.module.emoji}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.prochaineLeconLabel}>Prochaine leçon · {prochaineLecon.cours.titre}</Text>
-              <Text style={styles.prochaineLeconTitre} numberOfLines={1}>{prochaineLecon.module.titre}</Text>
-            </View>
-            <Icon name="caret-right" size={16} color={colors.primaryForeground} />
-          </Pressable>
+          <LigneLien emoji={prochaineLecon.module.emoji} titre={prochaineLecon.module.titre} sous={`Prochaine leçon · ${prochaineLecon.cours.titre}`} onPress={() => navigation.navigate('Formations')} style={{ borderColor: d.accent }} />
         )}
 
-        <Text style={[styles.mutedSm, { marginTop: 22, marginBottom: 10 }]}>Accès rapide</Text>
-        <View style={{ gap: 10 }}>
-          <Pressable onPress={() => navigation.navigate('Prier', { screen: 'Horaires' })} style={styles.quickRow}>
-            <Icon name="clock" size={18} color={colors.primary} />
-            <Text style={styles.quickRowText}>Horaires des messes</Text>
-            <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-          </Pressable>
-          <Pressable onPress={() => navigation.navigate('Plus', { screen: 'Formations' })} style={styles.quickRow}>
-            <Icon name="book-open" size={18} color={colors.primary} />
-            <Text style={styles.quickRowText}>Mes formations</Text>
-            <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-          </Pressable>
-          {estStaff && (
-            <Pressable onPress={() => navigation.navigate('EspaceStaff')} style={styles.quickRow}>
-              <Icon name="shield-check" size={18} color={colors.primary} />
-              <Text style={styles.quickRowText}>Espace staff</Text>
-              <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-            </Pressable>
-          )}
-        </View>
+        <TitreSection titre="Mes formations" style={{ marginTop: 14 }} />
+        {loadingFormations ? <ActivityIndicator color={d.titre} /> : mesFormations.length === 0 ? (
+          <LigneLien icone="graduation-cap" ton="or" titre="Commencer une formation" sous="Aucune formation commencée pour l'instant" onPress={() => navigation.navigate('Formations')} />
+        ) : mesFormations.map(x => {
+          const c = coursMap[x.cours_id]
+          const fini = x.statut === 'termine'
+          return (
+            <Card key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+              <TuileIcone emoji={c?.emoji ?? '📘'} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={t.titre} numberOfLines={2}>{c?.titre ?? 'Formation'}</Text>
+                {fini && (
+                  <Appui onPress={() => Linking.openURL(`${process.env.EXPO_PUBLIC_SITE_URL}/attestation/${x.cours_id}`)} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+                    <Text style={t.or}>Voir l'attestation</Text>
+                  </Appui>
+                )}
+              </View>
+              <Badge label={fini ? 'Terminé' : 'En cours'} color={fini ? d.chart3 : d.or} background={alpha(fini ? d.chart3 : d.accent, 0.14)} />
+            </Card>
+          )
+        })}
 
-        <Pressable onPress={handleSignOut} disabled={signingOut} style={[styles.signOutBtn, signingOut && { opacity: 0.7 }]}>
-          {signingOut ? (
-            <ActivityIndicator color={colors.destructive} />
-          ) : (
-            <>
-              <Icon name="arrow-left" size={16} color={colors.destructive} />
-              <Text style={styles.signOutText}>Se déconnecter</Text>
-            </>
-          )}
-        </Pressable>
-      </View>
+        {estStaff && <LigneLien icone="shield-check" titre="Espace de l'équipe" sous="Rôles et alertes à traiter" onPress={() => navigation.navigate('EspaceStaff')} />}
+
+        <PrimaryButton variante="danger" label="Se déconnecter" chargement={signingOut} onPress={handleSignOut} style={{ marginTop: 18 }} />
+      </Cascade>
     </Screen>
   )
 }
 
 function ConnexionForm() {
-  const navigation = useNavigation<any>()
+  const { d, t } = useTheme()
+  const styles = useStyles()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -265,136 +189,64 @@ function ConnexionForm() {
   }
 
   return (
-    <Screen contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between' }}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 20 }}>
-        <View style={styles.topRow}>
-          <View style={styles.closeBtn}><Icon name="x" size={18} color={colors.primary} /></View>
-          <Text style={styles.mutedSm}>Espace Membre</Text>
-        </View>
-
-        <View style={{ marginTop: 20 }}>
-          <View style={styles.shieldTile}><Icon name="shield-check" size={22} color={colors.accent} /></View>
-          <Text style={styles.title}>Connexion à votre espace paroissial</Text>
-          <Text style={[styles.mutedSm, { marginTop: 6, lineHeight: 17 }]}>
-            Connectez-vous pour suivre votre parcours, rejoindre un groupe de prière ou suivre le catéchisme de vos enfants.
+    <Screen entete={<BackHeader title="Mon espace" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 24, gap: 16 }}>
+        <View style={{ alignItems: 'center' }}>
+          <TuileIcone icone="mdi:cross" ton="plein" taille={60} />
+          <Text style={[t.grand, { marginTop: 16, textAlign: 'center' }]}>Votre espace paroissial</Text>
+          <Text style={[t.sous, { marginTop: 4, textAlign: 'center', maxWidth: 310 }]}>
+            Pour demander une prière et suivre une formation.
           </Text>
         </View>
 
-        <View style={styles.tabs}>
-          <Pressable onPress={() => setMode('login')} style={[styles.tab, mode === 'login' && styles.tabActive]}>
-            <Text style={[styles.tabText, mode === 'login' && styles.tabTextActive]}>Se connecter</Text>
-          </Pressable>
-          <Pressable onPress={() => setMode('register')} style={[styles.tab, mode === 'register' && styles.tabActive]}>
-            <Text style={[styles.tabText, mode === 'register' && styles.tabTextActive]}>Créer un compte</Text>
-          </Pressable>
+        <View style={styles.onglets}>
+          {([['login', 'Se connecter'], ['register', 'Créer un compte']] as const).map(([cle, label]) => (
+            <Appui key={cle} onPress={() => setMode(cle)} accessibilityRole="tab" accessibilityState={{ selected: mode === cle }} style={[styles.onglet, mode === cle && [styles.ongletActif, ombre.sm]]}>
+              <Text style={[t.lien, mode !== cle && { color: d.mutedForeground, fontFamily: f.medium }]}>{label}</Text>
+            </Appui>
+          ))}
         </View>
 
-        <View style={{ marginTop: 18, gap: 14 }}>
-          <View>
-            <Text style={styles.label}>Adresse email</Text>
-            <View style={styles.inputRow}>
-              <Icon name="envelope" size={15} color={colors.mutedForeground} />
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="ex: prenom.nom@email.com"
-                placeholderTextColor={colors.mutedForeground}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                style={styles.input}
-              />
-            </View>
-          </View>
-          <View>
-            <Text style={styles.label}>Mot de passe</Text>
-            <View style={styles.inputRow}>
-              <Icon name="lock-key" size={15} color={colors.mutedForeground} />
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="••••••••"
-                placeholderTextColor={colors.mutedForeground}
-                secureTextEntry={!showPassword}
-                style={styles.input}
-              />
-              <Pressable onPress={() => setShowPassword((v) => !v)}>
-                <Icon name={showPassword ? 'eye' : 'eye-slash'} size={15} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-          </View>
+        <Champ label="Votre adresse email" icone="envelope" value={email} onChangeText={setEmail} placeholder="prenom.nom@email.com" autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+        <Champ
+          label="Mot de passe" icone="lock-key" value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none"
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'} secureTextEntry={!showPassword}
+          apres={
+            <Appui onPress={() => setShowPassword(v => !v)} hitSlop={12} accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+              <Icon name={showPassword ? 'eye' : 'eye-slash'} size={19} color={d.mutedForeground} />
+            </Appui>
+          }
+        />
 
-          {mode === 'register' && (
-            <Pressable onPress={() => setConsentement(v => !v)} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <Icon name={consentement ? 'check-circle' : 'lock'} size={16} color={consentement ? colors.chart3 : colors.mutedForeground} />
-              <Text style={[styles.mutedSm, { flex: 1, lineHeight: 17 }]}>
-                J&apos;accepte la{' '}
-                <Text style={{ color: colors.primary, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${process.env.EXPO_PUBLIC_SITE_URL ?? 'https://cathedrale.vercel.app'}/confidentialite`)}>politique de confidentialité</Text>
-                {' '}: mes données servent uniquement à la vie de ma paroisse.
-              </Text>
-            </Pressable>
-          )}
-          <CaptchaMobile onJeton={setCaptcha} cycle={cycleCaptcha} />
+        {mode === 'register' && (
+          <Appui onPress={() => setConsentement(v => !v)} enfoncement={0.99} accessibilityRole="checkbox" accessibilityState={{ checked: consentement }} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={[styles.case, consentement && { backgroundColor: d.valide, borderColor: d.valide }]}>{consentement && <DesignIcon name="solar:check-read-bold" size={16} color={d.white} />}</View>
+            <Text style={[t.sous, { flex: 1 }]}>
+              J&apos;accepte la{' '}
+              <Text style={{ color: d.titre, textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`${process.env.EXPO_PUBLIC_SITE_URL ?? 'https://cathedrale.vercel.app'}/confidentialite`)}>politique de confidentialité</Text>
+              {' '}: mes données servent uniquement à la vie de ma paroisse.
+            </Text>
+          </Appui>
+        )}
+        <CaptchaMobile onJeton={setCaptcha} cycle={cycleCaptcha} />
 
-          <Pressable onPress={submit} disabled={submitting} style={[styles.submitBtn, submitting && { opacity: 0.7 }]}>
-            {submitting ? (
-              <ActivityIndicator color={colors.primaryForeground} />
-            ) : (
-              <Text style={styles.submitText}>{mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</Text>
-            )}
-          </Pressable>
+        <PrimaryButton label={mode === 'login' ? 'Se connecter' : 'Créer mon compte'} chargement={submitting} onPress={submit} />
+
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+          <Icon name="lock" size={16} color={d.chart3} />
+          <Text style={[t.petit, { flexShrink: 1 }]}>Vos données sont réservées aux activités pastorales.</Text>
         </View>
-      </View>
-
-      <View style={{ paddingHorizontal: 20, paddingBottom: 24, alignItems: 'center' }}>
-        <View style={styles.lockRow}>
-          <Icon name="lock" size={13} color={colors.chart3} />
-          <Text style={styles.lockText}>Vos données sont strictement réservées aux activités pastorales.</Text>
-        </View>
-        <Pressable onPress={() => navigation.navigate('Prier', { screen: 'Horaires' })} style={{ marginTop: 6 }}>
-          <Text style={styles.linkUnderline}>Consulter les horaires publics sans compte</Text>
-        </Pressable>
-      </View>
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  closeBtn: { width: 38, height: 38, borderRadius: radius.full, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  mutedSm: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-  shieldTile: { width: 46, height: 46, borderRadius: radius.lg, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  title: { fontFamily: fonts.heading, fontSize: 21, color: colors.primary },
-  tabs: { flexDirection: 'row', backgroundColor: colors.muted, borderRadius: radius.md, padding: 4, marginTop: 20 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm },
-  tabActive: { backgroundColor: colors.card },
-  tabText: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.mutedForeground },
-  tabTextActive: { color: colors.foreground },
-  label: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.foreground, marginBottom: 6 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, height: 46 },
-  input: { flex: 1, fontFamily: fonts.sans, fontSize: 13, color: colors.foreground },
-  submitBtn: { backgroundColor: colors.primary, borderRadius: radius.md, paddingVertical: 15, alignItems: 'center', marginTop: 6 },
-  submitText: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.primaryForeground },
-  lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  lockText: { fontFamily: fonts.sans, fontSize: 10, color: colors.mutedForeground, textAlign: 'center' },
-  linkUnderline: { fontFamily: fonts.sansSemiBold, fontSize: 11, color: colors.primary, textDecorationLine: 'underline' },
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16 },
-  avatar: { width: 56, height: 56, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.heading, fontSize: 22, color: colors.primaryForeground },
-  infoCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16, marginTop: 22 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  infoLabel: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-  infoValue: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
-  quickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 14 },
-  quickRowText: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground },
-  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: colors.destructive, borderRadius: radius.md, paddingVertical: 14, marginTop: 26, marginBottom: 10 },
-  signOutText: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.destructive },
-  emptyFormations: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14 },
-  formationRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12 },
-  prochaineLeconCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.md, padding: 14, marginTop: 22 },
-  prochaineLeconLabel: { fontFamily: fonts.sansSemiBold, fontSize: 9, letterSpacing: 0.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)' },
-  prochaineLeconTitre: { fontFamily: fonts.sansBold, fontSize: 13, color: colors.primaryForeground, marginTop: 2 },
-  statutPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.full },
-  statutPillText: { fontFamily: fonts.sansSemiBold, fontSize: 10 },
-  attestationLink: { fontFamily: fonts.sansBold, fontSize: 10, color: colors.primary, textDecorationLine: 'underline' },
-})
+const useStyles = creerStyles(d => ({
+  profil: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: d.primary, borderRadius: r['2xl'], padding: 18 },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: d.accent, alignItems: 'center', justifyContent: 'center' },
+  avatarTexte: { fontFamily: f.extrabold, fontSize: 24, color: d.navy },
+  onglets: { flexDirection: 'row', backgroundColor: d.muted, borderRadius: r.xl, padding: 4 },
+  onglet: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: r.lg },
+  ongletActif: { backgroundColor: d.card },
+  case: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: d.mutedForeground, backgroundColor: d.card, alignItems: 'center', justifyContent: 'center' },
+}))

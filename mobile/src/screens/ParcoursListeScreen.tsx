@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
+import { View, Text } from 'react-native'
 import { Screen } from '../components/Screen'
-import { BackHeader, PrimaryButton } from '../components/ui'
+import { BackHeader, Card, TuileIcone, EtatVide, PrimaryButton } from '../components/ui'
+import { Cascade } from '../components/mouvement'
 import { Icon } from '../components/Icon'
 import { SkeletonList } from '../components/Skeleton'
-import { colors, fonts, radius } from '../theme/colors'
+import { useTheme } from '../theme/theme'
 import { getParcoursPublies, TYPE_PARCOURS, type Parcours, type TypeParcours } from '../services/parcours'
 
 export function ParcoursListeScreen() {
+  const { d, t } = useTheme()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
   const types: TypeParcours[] = route.params?.types ?? ['decouvrir']
@@ -22,39 +24,30 @@ export function ParcoursListeScreen() {
   }, [types.join(',')])
 
   return (
-    <Screen>
-      <BackHeader title={principal.titre} subtitle={principal.accroche} />
-      <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 12 }}>
+    <Screen entete={<BackHeader title={types.includes('retraite') ? 'Neuvaines et retraites' : principal.titre} />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
         {loading ? <SkeletonList count={3} /> : parcours.length === 0 ? (
-          <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 30 }]}>Les parcours seront disponibles prochainement.</Text>
+          <EtatVide icone="solar:compass-bold" texte="Les parcours seront disponibles prochainement." />
         ) : parcours.map(p => (
-          <Pressable key={p.id} onPress={() => navigation.navigate('ParcoursEtape', { parcours: p })} style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1 }]}>
-            <View style={styles.iconTile}><Text style={{ fontSize: 24 }}>{p.emoji}</Text></View>
+          <Card key={p.id} onPress={() => navigation.navigate('ParcoursEtape', { parcours: p })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TuileIcone emoji={p.emoji} taille={48} />
             <View style={{ flex: 1 }}>
-              {p.duree && <Text style={styles.eyebrow}>{p.duree.toUpperCase()}</Text>}
-              <Text style={styles.titre}>{p.titre}</Text>
-              <Text style={[styles.muted, { marginTop: 4, lineHeight: 17 }]}>{p.description}</Text>
+              {p.duree && <Text style={t.sur}>{p.duree}</Text>}
+              <Text style={t.titre}>{p.titre}</Text>
+              <Text style={[t.sous, { marginTop: 2 }]}>{p.description}</Text>
             </View>
-            <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-          </Pressable>
+            <Icon name="caret-right" size={18} color={d.mutedForeground} />
+          </Card>
         ))}
 
         {types.includes('conversion') && (
-          <View style={[styles.card, { flexDirection: 'column', alignItems: 'stretch', gap: 10, marginTop: 8 }]}>
-            <Text style={styles.titre}>Prêt à faire le premier pas ?</Text>
-            <Text style={styles.muted}>L'équipe de votre paroisse vous recontactera pour une première rencontre.</Text>
-            <PrimaryButton label="Demander le baptême" icon="arrow-right" onPress={() => navigation.navigate('Prier', { screen: 'Demarches' })} />
-          </View>
+          <Card style={{ gap: 6 }}>
+            <Text style={[t.titre, { fontSize: 18 }]}>Prêt à faire le premier pas ?</Text>
+            <Text style={t.sous}>L'équipe de votre paroisse vous recontactera pour une première rencontre.</Text>
+            <PrimaryButton label="Demander le baptême" icon="church" onPress={() => navigation.navigate('Demarches')} style={{ marginTop: 8 }} />
+          </Card>
         )}
-      </View>
+      </Cascade>
     </Screen>
   )
 }
-
-const styles = StyleSheet.create({
-  muted: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-  eyebrow: { fontFamily: fonts.sansBold, fontSize: 9, letterSpacing: 1, color: colors.accent, marginBottom: 2 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16 },
-  iconTile: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' },
-  titre: { fontFamily: fonts.heading, fontSize: 16, color: colors.foreground },
-})

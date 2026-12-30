@@ -1,7 +1,9 @@
-import { View, Text, StyleSheet } from 'react-native'
+import { View, Text } from 'react-native'
 import { Screen } from '../components/Screen'
-import { BackHeader } from '../components/ui'
-import { colors, fonts, radius } from '../theme/colors'
+import { BackHeader, Card, TitreSection, Citation } from '../components/ui'
+import { Cascade } from '../components/mouvement'
+import { f, alpha } from '../theme/design'
+import { useTheme, creerStyles } from '../theme/theme'
 
 const MYSTERES = {
   joyeux: { nom: 'Mystères joyeux', liste: ["L'Annonciation", 'La Visitation', 'La Nativité', 'La Présentation de Jésus au Temple', 'Le Recouvrement de Jésus au Temple'] },
@@ -26,34 +28,46 @@ const ETAPES = [
 ]
 
 export function ChapeletScreen() {
+  const { d, t } = useTheme()
+  const styles = useStyles()
   const m = mysteresDuJour(new Date().getDay())
   return (
-    <Screen>
-      <BackHeader title="Le chapelet du jour" subtitle={m.nom} />
-      <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 10 }}>
-        {m.liste.map((x, i) => (
-          <View key={x} style={styles.ligne}>
-            <Text style={styles.num}>{i + 1}</Text>
-            <Text style={styles.corps}>{x}</Text>
-          </View>
-        ))}
-        <View style={[styles.carte, { marginTop: 10 }]}>
-          <Text style={styles.h3}>Comment prier le chapelet</Text>
-          {ETAPES.map((e, i) => <Text key={i} style={styles.corps}>{i + 1}. {e}</Text>)}
-        </View>
-        <Text style={styles.citation}>
-          Je vous salue Marie, pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni. Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l&apos;heure de notre mort. Amen.
-        </Text>
-      </View>
+    <Screen entete={<BackHeader title="Le chapelet du jour" subtitle={m.nom} />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        <Card style={{ paddingVertical: 18 }}>
+          {m.liste.map((x, i) => (
+            <View key={x} style={{ flexDirection: 'row', gap: 14 }}>
+              {/* Les grains, reliés comme sur un chapelet */}
+              <View style={{ alignItems: 'center' }}>
+                <View style={styles.grain}><Text style={styles.numero}>{i + 1}</Text></View>
+                {i < m.liste.length - 1 && <View style={styles.fil} />}
+              </View>
+              <Text style={[t.fort, { flex: 1, paddingTop: 6, paddingBottom: i < m.liste.length - 1 ? 18 : 6 }]}>{x}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <TitreSection titre="Comment prier le chapelet" style={{ marginTop: 12 }} />
+        <Card style={{ gap: 12 }}>
+          {ETAPES.map((e, i) => (
+            <View key={e} style={{ flexDirection: 'row', gap: 10 }}>
+              <Text style={[t.corps, { fontFamily: f.bold, color: d.or }]}>{i + 1}.</Text>
+              <Text style={[t.corps, { flex: 1 }]}>{e}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Citation
+          texte="Je vous salue Marie, pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni."
+          source="Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l'heure de notre mort. Amen."
+        />
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14 },
-  num: { fontFamily: fonts.heading, fontSize: 20, color: colors.accent, minWidth: 20 },
-  carte: { backgroundColor: colors.secondary, borderRadius: radius.lg, padding: 16, gap: 6 },
-  h3: { fontFamily: fonts.heading, fontSize: 16, color: colors.primary, marginBottom: 4 },
-  corps: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 21, color: colors.foreground, flex: 1 },
-  citation: { fontFamily: fonts.headingSemiBold, fontSize: 14, lineHeight: 22, color: colors.mutedForeground, borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 12, marginTop: 6, marginBottom: 20 },
-})
+const useStyles = creerStyles(d => ({
+  grain: { width: 34, height: 34, borderRadius: 17, backgroundColor: d.primary, alignItems: 'center', justifyContent: 'center' },
+  numero: { fontFamily: f.bold, fontSize: 16, color: d.accent },
+  fil: { flex: 1, width: 2, backgroundColor: alpha(d.accent, 0.5) },
+}))

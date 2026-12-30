@@ -1,15 +1,17 @@
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
+import type { ComponentType } from 'react'
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { colors } from '../theme/colors'
+import { useTheme } from '../theme/theme'
 import { BarreOnglets } from '../components/BarreOnglets'
+import { useMouvementReduit } from '../components/mouvement'
 
-// Écrans Archidiocèse (maquettes « Médiation & Évangélisation »)
+// Écrans Archidiocèse
 import { AccueilArchidioceseScreen } from '../screens/archidiocese/AccueilArchidioceseScreen'
 import { TvArchidioceseScreen } from '../screens/archidiocese/TvArchidioceseScreen'
 import { ParcoursArchidioceseScreen } from '../screens/archidiocese/ParcoursArchidioceseScreen'
 import { TemoignagesArchidioceseScreen } from '../screens/archidiocese/TemoignagesArchidioceseScreen'
-import { PlusScreen } from '../screens/archidiocese/PlusScreen'
+import { PlusScreen, RubriqueScreen } from '../screens/archidiocese/PlusScreen'
 import { RechercheScreen } from '../screens/archidiocese/RechercheScreen'
 
 // Écrans conservés
@@ -33,98 +35,60 @@ import { ParcoursScreen } from '../screens/ParcoursScreen'
 import { ParoissesScreen } from '../screens/ParoissesScreen'
 import { EspaceStaffScreen } from '../screens/EspaceStaffScreen'
 import { ChapeletScreen } from '../screens/ChapeletScreen'
+import { ServicesScreen } from '../screens/ServicesScreen'
+import { FoiHubScreen } from '../screens/FoiHubScreen'
 
 const Tab = createBottomTabNavigator()
-const AccueilStack = createNativeStackNavigator()
-const TvStack = createNativeStackNavigator()
-const ParcoursStack = createNativeStackNavigator()
-const PrierStack = createNativeStackNavigator()
-const PlusStack = createNativeStackNavigator()
 
-const screenOptions = { headerShown: false } as const
+const screenOptions = { headerShown: false, animation: 'slide_from_right', animationDuration: 280 } as const
 
-function AccueilNavigator() {
-  return (
-    <AccueilStack.Navigator screenOptions={screenOptions}>
-      <AccueilStack.Screen name="AccueilArchidiocese" component={AccueilArchidioceseScreen} />
-    </AccueilStack.Navigator>
-  )
+/** Pages ouvertes depuis n'importe quel onglet : on reste dans l'onglet, et « Retour » ramène à la page précédente. */
+const PAGES: Record<string, ComponentType<any>> = {
+  Rubrique: RubriqueScreen, Recherche: RechercheScreen,
+  Horaires: HorairesScreen, Liturgie: LiturgieScreen, Chapelet: ChapeletScreen, Homelies: HomeliesScreen, Intentions: IntentionsScreen, Demarches: DemarchesScreen,
+  ParcoursArchidiocese: ParcoursArchidioceseScreen, ParcoursListe: ParcoursListeScreen, ParcoursEtape: ParcoursScreen, Formations: FormationsScreen,
+  Paroisse: ParoisseScreen, Paroisses: ParoissesScreen, Annonces: AnnoncesScreen, Evenements: EvenementsScreen, Histoire: HistoireScreen,
+  Temoignages: TemoignagesArchidioceseScreen, Groupes: GroupesScreen, Jeunesse: JeunesseScreen, Services: ServicesScreen, Signaler: SignalerScreen,
+  Connexion: ConnexionScreen, EspaceStaff: EspaceStaffScreen,
 }
 
-function TvNavigator() {
-  return (
-    <TvStack.Navigator screenOptions={screenOptions}>
-      <TvStack.Screen name="TvArchidiocese" component={TvArchidioceseScreen} />
-    </TvStack.Navigator>
-  )
+function creerOnglet(nom: string, Ecran: ComponentType<any>) {
+  const Stack = createNativeStackNavigator()
+  return function Onglet() {
+    return (
+      <Stack.Navigator screenOptions={screenOptions}>
+        <Stack.Screen name={nom} component={Ecran} />
+        {Object.entries(PAGES).map(([cle, Page]) => <Stack.Screen key={cle} name={cle} component={Page} />)}
+      </Stack.Navigator>
+    )
+  }
 }
 
-function ParcoursNavigator() {
-  return (
-    <ParcoursStack.Navigator screenOptions={screenOptions}>
-      <ParcoursStack.Screen name="ParcoursArchidiocese" component={ParcoursArchidioceseScreen} initialParams={{ type: 'decouvrir' }} />
-      <ParcoursStack.Screen name="ParcoursEtape" component={ParcoursScreen} />
-    </ParcoursStack.Navigator>
-  )
-}
-
-function PrierNavigator() {
-  return (
-    <PrierStack.Navigator screenOptions={screenOptions}>
-      <PrierStack.Screen name="PrierHub" component={PrierHubScreen} />
-      <PrierStack.Screen name="Liturgie" component={LiturgieScreen} />
-      <PrierStack.Screen name="Homelies" component={HomeliesScreen} />
-      <PrierStack.Screen name="Horaires" component={HorairesScreen} />
-      <PrierStack.Screen name="Intentions" component={IntentionsScreen} />
-      <PrierStack.Screen name="Demarches" component={DemarchesScreen} />
-      <PrierStack.Screen name="Chapelet" component={ChapeletScreen} />
-      <PrierStack.Screen name="ParcoursListe" component={ParcoursListeScreen} />
-      <PrierStack.Screen name="ParcoursEtape" component={ParcoursScreen} />
-    </PrierStack.Navigator>
-  )
-}
-
-function PlusNavigator() {
-  return (
-    <PlusStack.Navigator screenOptions={screenOptions}>
-      <PlusStack.Screen name="PlusMenu" component={PlusScreen} />
-      <PlusStack.Screen name="Recherche" component={RechercheScreen} />
-      <PlusStack.Screen name="Temoignages" component={TemoignagesArchidioceseScreen} />
-      <PlusStack.Screen name="Annonces" component={AnnoncesScreen} />
-      <PlusStack.Screen name="Paroisses" component={ParoissesScreen} />
-      <PlusStack.Screen name="Paroisse" component={ParoisseScreen} />
-      <PlusStack.Screen name="Histoire" component={HistoireScreen} />
-      <PlusStack.Screen name="Jeunesse" component={JeunesseScreen} />
-      <PlusStack.Screen name="Signaler" component={SignalerScreen} />
-      <PlusStack.Screen name="Evenements" component={EvenementsScreen} />
-      <PlusStack.Screen name="Groupes" component={GroupesScreen} />
-      <PlusStack.Screen name="Formations" component={FormationsScreen} />
-      <PlusStack.Screen name="Connexion" component={ConnexionScreen} />
-      <PlusStack.Screen name="EspaceStaff" component={EspaceStaffScreen} />
-    </PlusStack.Navigator>
-  )
-}
-
-const navTheme = {
-  ...DefaultTheme,
-  colors: { ...DefaultTheme.colors, background: colors.background, card: colors.card, border: colors.border, primary: colors.primary, text: colors.foreground },
-}
+const AccueilNavigator = creerOnglet('AccueilArchidiocese', AccueilArchidioceseScreen)
+const PrierNavigator = creerOnglet('PrierHub', PrierHubScreen)
+const TvNavigator = creerOnglet('TvArchidiocese', TvArchidioceseScreen)
+const ParcoursNavigator = creerOnglet('FoiHub', FoiHubScreen)
+const PlusNavigator = creerOnglet('PlusMenu', PlusScreen)
 
 function AppTabs() {
+  const reduit = useMouvementReduit()
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false }} tabBar={props => <BarreOnglets {...props} />}>
+    // Un onglet s'ouvre toujours sur sa première page : on ne retombe jamais au milieu d'une ancienne visite.
+    <Tab.Navigator screenOptions={{ headerShown: false, popToTopOnBlur: true, animation: reduit === false ? 'fade' : 'none' }} tabBar={props => <BarreOnglets {...props} />}>
       <Tab.Screen name="Accueil" component={AccueilNavigator} />
+      <Tab.Screen name="Prier" component={PrierNavigator} />
       <Tab.Screen name="TV" component={TvNavigator} />
       <Tab.Screen name="Parcours" component={ParcoursNavigator} />
-      <Tab.Screen name="Prier" component={PrierNavigator} />
       <Tab.Screen name="Plus" component={PlusNavigator} />
     </Tab.Navigator>
   )
 }
 
 export function RootNavigator() {
+  const { d, mode } = useTheme()
+  const base = mode === 'sombre' ? DarkTheme : DefaultTheme
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={{ ...base, colors: { ...base.colors, background: d.background, card: d.card, border: d.border, primary: d.titre, text: d.foreground } }}>
       <AppTabs />
     </NavigationContainer>
   )

@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
+import { View, Text } from 'react-native'
 import { Screen } from '../components/Screen'
-import { BackHeader } from '../components/ui'
+import { BackHeader, Card, TuileIcone, TitreSection, EtatVide, ChampRecherche } from '../components/ui'
+import { Appui, Apparition, Cascade } from '../components/mouvement'
 import { Icon } from '../components/Icon'
-import { SkeletonBlock, SkeletonRowList } from '../components/Skeleton'
-import { colors, fonts, radius } from '../theme/colors'
+import { SkeletonRowList } from '../components/Skeleton'
+import { r, f, ombre, alpha } from '../theme/design'
+import { useTheme, creerStyles } from '../theme/theme'
 import { getHomelies, type Homelie } from '../services/homelies'
-
-function SkeletonFeatured() {
-  return (
-    <View style={[styles.playerCard, { gap: 10 }]}>
-      <SkeletonBlock style={{ width: 110, height: 20, borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-      <SkeletonBlock style={{ width: '75%', height: 18, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-      <SkeletonBlock style={{ width: '50%', height: 12, backgroundColor: 'rgba(255,255,255,0.25)' }} />
-    </View>
-  )
-}
 
 function formatDate(iso: string) {
   try {
@@ -34,54 +26,41 @@ function formatTime(seconds: number) {
 }
 
 function FeaturedPlayer({ homelie }: { homelie: Homelie }) {
+  const { d, t } = useTheme()
+  const styles = useStyles()
   const player = useAudioPlayer(homelie.audioUrl ?? null)
   const status = useAudioPlayerStatus(player)
 
   return (
-    <View style={styles.playerCard}>
-      <View style={styles.rowBetween}>
-        <View style={styles.badgeAccent}><Text style={styles.badgeAccentText}>Dernière homélie</Text></View>
-        {homelie.liturgieRef && <Text style={styles.playerMeta}>{homelie.liturgieRef}</Text>}
-      </View>
-      <Text style={styles.playerTitle}>{homelie.titre}</Text>
-      <Text style={styles.playerMeta}>{homelie.pretre} · {formatDate(homelie.date)}</Text>
+    <View style={[styles.lecteur, ombre.sm]}>
+      <Text style={[t.sur, { color: d.accent }]}>La plus récente</Text>
+      <Text style={styles.lecteurTitre}>{homelie.titre}</Text>
+      <Text style={styles.lecteurMeta}>{homelie.pretre} · {formatDate(homelie.date)}</Text>
 
       {homelie.audioUrl ? (
-        <>
-          <View style={styles.playerDivider} />
-          <View style={styles.rowBetween}>
-            <Text style={styles.playerMeta}>{formatTime(status.currentTime)}</Text>
-            <Text style={styles.playerMeta}>{formatTime(status.duration)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18 }}>
+          <Appui onPress={() => (status.playing ? player.pause() : player.play())} enfoncement={0.9} style={styles.lecture} accessibilityLabel={status.playing ? 'Pause' : 'Écouter'}>
+            <Icon name={status.playing ? 'pause-fill' : 'play-fill'} size={24} color={d.navy} />
+          </Appui>
+          <View style={{ flex: 1 }}>
+            <View style={styles.piste}>
+              <View style={[styles.rempli, { width: `${status.duration ? (status.currentTime / status.duration) * 100 : 0}%` }]} />
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+              <Text style={styles.lecteurMeta}>{formatTime(status.currentTime)}</Text>
+              <Text style={styles.lecteurMeta}>{formatTime(status.duration)}</Text>
+            </View>
           </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${status.duration ? (status.currentTime / status.duration) * 100 : 0}%` }]} />
-          </View>
-          <Pressable onPress={() => (status.playing ? player.pause() : player.play())} style={styles.playBtn}>
-            <Icon name={status.playing ? 'pause-fill' : 'play-fill'} size={22} color={colors.accentForeground} />
-          </Pressable>
-        </>
+        </View>
       ) : (
-        <Text style={[styles.mutedSm, { marginTop: 12, color: 'rgba(255,255,255,0.75)' }]} numberOfLines={4}>{homelie.texte}</Text>
+        <Text style={[t.sous, { marginTop: 12, color: alpha(d.white, 0.8) }]} numberOfLines={5}>{homelie.texte}</Text>
       )}
     </View>
   )
 }
 
-function HomelieRow({ homelie, onPress }: { homelie: Homelie; onPress: () => void }) {
-  return (
-    <Pressable style={styles.row} onPress={onPress}>
-      <View style={styles.rowIcon}><Icon name={homelie.audioUrl ? 'headphones' : 'file-text'} size={22} color={colors.primary} /></View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.mutedSm}>{formatDate(homelie.date)}</Text>
-        <Text style={styles.rowTitre} numberOfLines={1}>{homelie.titre}</Text>
-        <Text style={styles.mutedSm} numberOfLines={1}>{homelie.pretre}</Text>
-      </View>
-      <Icon name="caret-right" size={16} color={colors.mutedForeground} />
-    </Pressable>
-  )
-}
-
 export function HomeliesScreen() {
+  const { d, t } = useTheme()
   const [search, setSearch] = useState('')
   const [homelies, setHomelies] = useState<Homelie[]>([])
   const [loading, setLoading] = useState(true)
@@ -93,72 +72,38 @@ export function HomeliesScreen() {
 
   const filtered = homelies.filter((h) => h.titre.toLowerCase().includes(search.toLowerCase()) || h.pretre.toLowerCase().includes(search.toLowerCase()))
   const [featured, ...rest] = filtered
-  const openHomelie = openIndex !== null ? rest[openIndex] : null
 
   return (
-    <Screen>
-      <BackHeader title="Médiathèque & Homélies" subtitle="Écoutez ou lisez la Parole expliquée" />
-
-      <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 12 }}>
-        <View style={styles.searchBox}>
-          <Icon name="magnifying-glass" size={16} color={colors.mutedForeground} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Rechercher par prédicateur ou thème..."
-            placeholderTextColor={colors.mutedForeground}
-            style={styles.searchInput}
-          />
-        </View>
-
-        {loading ? (
-          <>
-            <SkeletonFeatured />
-            <SkeletonRowList count={3} />
-          </>
-        ) : !featured ? (
-          <Text style={[styles.mutedSm, { textAlign: 'center', paddingVertical: 30 }]}>Aucune homélie disponible pour le moment.</Text>
-        ) : (
-          <>
-            <FeaturedPlayer homelie={featured} />
-
-            {rest.length > 0 && <Text style={styles.h3}>Homélies précédentes</Text>}
-            {rest.map((h, i) => (
-              <HomelieRow key={h.id ?? i} homelie={h} onPress={() => setOpenIndex(openIndex === i ? null : i)} />
-            ))}
-            {openHomelie && (
-              <View style={styles.expanded}>
-                <Text style={styles.expandedText}>{openHomelie.texte}</Text>
+    <Screen entete={<BackHeader title="Homélies" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        {homelies.length > 6 && <ChampRecherche value={search} onChangeText={setSearch} placeholder="Nom du prêtre ou sujet" />}
+        {loading ? <SkeletonRowList count={4} /> : !featured ? (
+          <EtatVide icone="headphones" texte={homelies.length ? 'Aucune homélie ne correspond à cette recherche.' : 'Les homélies seront bientôt disponibles ici.'} />
+        ) : <FeaturedPlayer homelie={featured} />}
+        {rest.length > 0 && <TitreSection titre="Les précédentes" style={{ marginTop: 12 }} />}
+        {rest.map((h, i) => (
+          <Card key={h.id ?? i} style={{ padding: 0 }}>
+            <Appui onPress={() => setOpenIndex(openIndex === i ? null : i)} enfoncement={0.985} accessibilityState={{ expanded: openIndex === i }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+              <TuileIcone icone={h.audioUrl ? 'headphones' : 'file-text'} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={t.titre} numberOfLines={2}>{h.titre}</Text>
+                <Text style={t.petit} numberOfLines={1}>{h.pretre} · {formatDate(h.date)}</Text>
               </View>
-            )}
-          </>
-        )}
-        {!loading && featured && filtered.length === 0 && (
-          <Text style={[styles.mutedSm, { textAlign: 'center', paddingVertical: 20 }]}>Aucune homélie ne correspond à cette recherche.</Text>
-        )}
-      </View>
+              <View style={{ transform: [{ rotate: openIndex === i ? '-90deg' : '90deg' }] }}><Icon name="caret-right" size={18} color={d.mutedForeground} /></View>
+            </Appui>
+            {openIndex === i && <Apparition style={{ paddingHorizontal: 14, paddingBottom: 16 }}><Text style={t.corps}>{h.texte}</Text></Apparition>}
+          </Card>
+        ))}
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, height: 42 },
-  searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 13, color: colors.foreground },
-  playerCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 18 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  badgeAccent: { backgroundColor: colors.accent, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full },
-  badgeAccentText: { fontFamily: fonts.sansSemiBold, fontSize: 11, color: colors.accentForeground },
-  playerMeta: { fontFamily: fonts.sans, fontSize: 11, color: 'rgba(255,255,255,0.75)' },
-  playerTitle: { fontFamily: fonts.heading, fontSize: 16, color: colors.primaryForeground, marginTop: 8 },
-  playerDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 14 },
-  progressTrack: { height: 5, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: radius.full, marginTop: 8, marginBottom: 14 },
-  progressFill: { height: 5, backgroundColor: colors.accent, borderRadius: radius.full },
-  playBtn: { alignSelf: 'center', width: 48, height: 48, borderRadius: radius.full, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  h3: { fontFamily: fonts.heading, fontSize: 16, color: colors.foreground, marginTop: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 14 },
-  rowIcon: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' },
-  rowTitre: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground, marginTop: 2 },
-  mutedSm: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-  expanded: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16 },
-  expandedText: { fontFamily: fonts.sans, fontSize: 13, color: colors.foreground, lineHeight: 20 },
-})
+const useStyles = creerStyles(d => ({
+  lecteur: { backgroundColor: d.primary, borderRadius: r['2xl'], padding: 20 },
+  lecteurTitre: { fontFamily: f.bold, fontSize: 19, lineHeight: 26, color: d.white, marginTop: 8 },
+  lecteurMeta: { fontFamily: f.regular, fontSize: 14, lineHeight: 19, color: alpha(d.white, 0.75), marginTop: 2 },
+  lecture: { width: 56, height: 56, borderRadius: 28, backgroundColor: d.accent, alignItems: 'center', justifyContent: 'center' },
+  piste: { height: 6, borderRadius: 3, backgroundColor: alpha(d.white, 0.2), overflow: 'hidden' },
+  rempli: { height: 6, borderRadius: 3, backgroundColor: d.accent },
+}))

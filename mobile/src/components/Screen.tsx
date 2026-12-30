@@ -1,30 +1,37 @@
 import { type ReactNode } from 'react'
-import { View, ScrollView, StyleSheet, type ViewStyle } from 'react-native'
-import { colors } from '../theme/colors'
+import { View, ScrollView, type ViewStyle } from 'react-native'
+import { creerStyles } from '../theme/theme'
 
 interface ScreenProps {
   children: ReactNode
+  /** En-tête fixe, au-dessus du contenu défilant. */
+  entete?: ReactNode
   scroll?: boolean
   style?: ViewStyle
   contentContainerStyle?: ViewStyle
 }
 
-export function Screen({ children, scroll = true, style, contentContainerStyle }: ScreenProps) {
-  if (!scroll) {
-    return <View style={[styles.root, style]}>{children}</View>
-  }
+export function Screen({ children, entete, scroll = true, style, contentContainerStyle }: ScreenProps) {
+  const styles = useStyles()
   return (
-    <ScrollView
-      style={[styles.root, style]}
-      contentContainerStyle={[styles.content, contentContainerStyle]}
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
+    <View style={[styles.root, style]}>
+      {entete}
+      {scroll ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.content, contentContainerStyle]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          {children}
+        </ScrollView>
+      ) : children}
+    </View>
   )
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
+const useStyles = creerStyles(d => ({
+  root: { flex: 1, backgroundColor: d.background },
   content: { paddingBottom: 32 },
-})
+}))

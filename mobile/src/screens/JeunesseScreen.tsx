@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, Linking } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
+import { View, Text, Linking } from 'react-native'
 import { Screen } from '../components/Screen'
-import { BackHeader } from '../components/ui'
-import { Icon } from '../components/Icon'
+import { BackHeader, Card, TuileIcone, TitreSection, LigneLien, EtatVide, Citation, PrimaryButton } from '../components/ui'
+import { Cascade } from '../components/mouvement'
 import { SkeletonList } from '../components/Skeleton'
-import { colors, fonts, radius } from '../theme/colors'
+import { useTheme } from '../theme/theme'
 import { getCours, type Cours } from '../services/catechisme'
 import { getGroupes, type Groupe } from '../services/groupes'
 
@@ -16,6 +16,7 @@ function contactHref(contact: string) {
 }
 
 export function JeunesseScreen() {
+  const { t } = useTheme()
   const navigation = useNavigation<any>()
   const [cours, setCours] = useState<Cours[]>([])
   const [groupes, setGroupes] = useState<Groupe[]>([])
@@ -32,73 +33,42 @@ export function JeunesseScreen() {
   }, [])
 
   return (
-    <Screen>
-      <BackHeader title="Espace Jeunesse" subtitle="Maison numérique des jeunes" />
-      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
-        <View style={styles.verse}>
-          <Text style={styles.verseText}>« Une jeunesse capable de vivre sa foi et de servir la société. »</Text>
-        </View>
+    <Screen entete={<BackHeader title="Les jeunes" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+        <Citation texte="« Une jeunesse capable de vivre sa foi et de servir la société. »" />
 
-        <Text style={[styles.h3, { marginTop: 22, marginBottom: 12 }]}>Formations</Text>
-        {loading ? (
-          <SkeletonList count={2} />
-        ) : cours.length === 0 ? (
-          <Text style={styles.mutedSm}>Aucun parcours dédié aux adolescents pour le moment.</Text>
-        ) : (
-          <View style={{ gap: 12 }}>
-            {cours.map((c) => (
-              <View key={c.id} style={styles.card}>
-                <Text style={{ fontSize: 26 }}>{c.emoji}</Text>
-                <Text style={styles.cardTitre}>{c.titre}</Text>
-                <Text style={styles.mutedSm}>{c.tranche} · {c.totalModules} modules</Text>
-                <Text style={[styles.mutedSm, { marginTop: 4, lineHeight: 17 }]}>{c.description}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+        <TitreSection titre="Formations" style={{ marginTop: 14 }} />
+        {loading ? <SkeletonList count={2} /> : cours.length === 0 ? (
+          <EtatVide icone="graduation-cap" texte="Aucun parcours dédié aux adolescents pour le moment." />
+        ) : cours.map(c => (
+          <Card key={c.id} onPress={() => navigation.navigate('Formations')} style={{ flexDirection: 'row', gap: 12 }}>
+            <TuileIcone emoji={c.emoji} />
+            <View style={{ flex: 1 }}>
+              <Text style={t.titre}>{c.titre}</Text>
+              <Text style={t.or}>{c.tranche} · {c.totalModules} leçons</Text>
+              <Text style={[t.sous, { marginTop: 4 }]}>{c.description}</Text>
+            </View>
+          </Card>
+        ))}
 
-        <Text style={[styles.h3, { marginTop: 26, marginBottom: 12 }]}>Groupes & mouvements</Text>
-        {loading ? null : groupes.length === 0 ? (
-          <Text style={styles.mutedSm}>Les groupes jeunesse seront bientôt annoncés ici.</Text>
-        ) : (
-          <View style={{ gap: 12 }}>
-            {groupes.map((g) => (
-              <View key={g.id} style={styles.card}>
-                <Text style={{ fontSize: 26 }}>{g.icon}</Text>
-                <Text style={styles.cardTitre}>{g.titre}</Text>
-                <Text style={[styles.mutedSm, { marginTop: 4, lineHeight: 17 }]}>{g.description}</Text>
-                {g.horaire && <Text style={[styles.mutedSm, { marginTop: 6, color: colors.accent, fontFamily: fonts.sansSemiBold }]}>{g.horaire}</Text>}
-                {g.contact && (
-                  <Pressable onPress={() => Linking.openURL(contactHref(g.contact!))} style={styles.contactBtn}>
-                    <Icon name="phone" size={13} color={colors.primary} />
-                    <Text style={styles.contactText}>Contacter le responsable</Text>
-                  </Pressable>
-                )}
-              </View>
-            ))}
-          </View>
-        )}
+        <TitreSection titre="Les groupes" style={{ marginTop: 14 }} />
+        {loading ? <SkeletonList count={1} /> : groupes.length === 0 ? (
+          <EtatVide icone="users-three" texte="Les groupes de jeunes seront bientôt annoncés ici." />
+        ) : groupes.map(g => (
+          <Card key={g.id} style={{ flexDirection: 'row', gap: 12 }}>
+            <TuileIcone emoji={g.icon} />
+            <View style={{ flex: 1 }}>
+              <Text style={t.titre}>{g.titre}</Text>
+              <Text style={[t.sous, { marginTop: 2 }]}>{g.description}</Text>
+              {g.responsable && <Text style={[t.petit, { marginTop: 6 }]}>Responsable : {g.responsable}</Text>}
+              {g.horaire && <Text style={[t.or, { marginTop: 6 }]}>{g.horaire}</Text>}
+              {g.contact && <PrimaryButton petit variante="clair" icon="phone" label="Contacter le responsable" onPress={() => Linking.openURL(contactHref(g.contact!))} style={{ alignSelf: 'flex-start', marginTop: 12 }} />}
+            </View>
+          </Card>
+        ))}
 
-        <Pressable onPress={() => navigation.navigate('Plus', { screen: 'Evenements' })} style={styles.ctaCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitre, { color: colors.primaryForeground }]}>Retraites, veillées, événements</Text>
-            <Text style={[styles.mutedSm, { color: 'rgba(255,255,255,0.75)', marginTop: 2 }]}>Voir tous les événements de la paroisse</Text>
-          </View>
-          <Icon name="arrow-right" size={18} color={colors.primaryForeground} />
-        </Pressable>
-      </View>
+        <LigneLien icone="calendar" ton="or" titre="Retraites, veillées, événements" sous="Tous les rendez-vous de la paroisse" onPress={() => navigation.navigate('Evenements')} style={{ marginTop: 8 }} />
+      </Cascade>
     </Screen>
   )
 }
-
-const styles = StyleSheet.create({
-  mutedSm: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-  h3: { fontFamily: fonts.heading, fontSize: 17, color: colors.primary },
-  verse: { backgroundColor: colors.secondary, borderRadius: radius.lg, padding: 18 },
-  verseText: { fontFamily: fonts.heading, fontSize: 15, color: colors.primary, fontStyle: 'italic', lineHeight: 21 },
-  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 16 },
-  cardTitre: { fontFamily: fonts.heading, fontSize: 15, color: colors.foreground, marginTop: 6 },
-  contactBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  contactText: { fontFamily: fonts.sansBold, fontSize: 12, color: colors.primary, textDecorationLine: 'underline' },
-  ctaCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.primary, borderRadius: radius.lg, padding: 18, marginTop: 26, marginBottom: 30 },
-})

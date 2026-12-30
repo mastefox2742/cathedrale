@@ -1,8 +1,13 @@
-import { View, Text, StyleSheet } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { View, Text, Image } from 'react-native'
 import { Screen } from '../components/Screen'
 import { BackHeader } from '../components/ui'
+import { Cascade } from '../components/mouvement'
 import { Icon } from '../components/Icon'
-import { colors, fonts, radius } from '../theme/colors'
+import { r, f, ombre, plein, alpha } from '../theme/design'
+import { useTheme, creerStyles } from '../theme/theme'
+
+const IMG_CATHEDRALE = require('../../assets/cathedrale.jpg')
 
 const HISTOIRE = [
   { annee: '1887', titre: 'Fondation de la mission', texte: "Le père Hippolyte Carrié obtient une concession de cent hectares autour d'une colline pour y installer la Mission du Saint-Esprit, d'abord placée sous le nom de Saint-Hippolyte." },
@@ -16,78 +21,80 @@ const HISTOIRE = [
 ]
 
 export function HistoireScreen() {
+  const { d, t } = useTheme()
+  const styles = useStyles()
   return (
-    <Screen>
-      <BackHeader title="Notre Histoire" subtitle="Depuis 1887" />
-
-      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
-        <Text style={styles.intro}>
-          Fondée en pleine forêt équatoriale en 1887, la Cathédrale Sacré-Cœur reste aujourd'hui considérée
-          comme la plus ancienne cathédrale d'Afrique centrale encore conservée — un patrimoine que la
-          paroisse porte avec fierté.
+    <Screen entete={<BackHeader title="Notre histoire" subtitle="La cathédrale, depuis 1887" />}>
+      <Cascade style={{ paddingHorizontal: 16, paddingTop: 16, gap: 16 }}>
+        <View style={[styles.hero, ombre.sm]}>
+          <Image source={IMG_CATHEDRALE} style={{ width: '100%', height: 220 }} accessibilityLabel="La cathédrale Sacré-Cœur de Brazzaville" />
+          <LinearGradient colors={[d.navy, alpha(d.navy, 0)]} start={{ x: 0, y: 1 }} end={{ x: 0, y: 0.25 }} style={styles.heroVoile}>
+            <Text style={styles.heroTitre}>La plus ancienne cathédrale d'Afrique centrale encore conservée</Text>
+          </LinearGradient>
+        </View>
+        <Text style={t.corps}>
+          Fondée en pleine forêt équatoriale en 1887, la cathédrale Sacré-Cœur est un patrimoine
+          que la paroisse porte avec fierté.
         </Text>
 
-        <View style={{ marginTop: 20, gap: 2 }}>
-          {HISTOIRE.map((h) => (
-            <View key={h.annee} style={styles.row}>
-              <Text style={styles.annee}>{h.annee}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.titre}>{h.titre}</Text>
-                <Text style={styles.texte}>{h.texte}</Text>
+        <View>
+          {HISTOIRE.map((h, i) => (
+            <View key={h.annee} style={{ flexDirection: 'row', gap: 14 }}>
+              <View style={{ alignItems: 'center', width: 12 }}>
+                <View style={styles.jalon} />
+                {i < HISTOIRE.length - 1 && <View style={styles.fil} />}
+              </View>
+              <View style={{ flex: 1, paddingBottom: 22 }}>
+                <Text style={styles.annee}>{h.annee}</Text>
+                <Text style={[t.titre, { fontSize: 17 }]}>{h.titre}</Text>
+                <Text style={[t.sous, { marginTop: 3 }]}>{h.texte}</Text>
               </View>
             </View>
           ))}
         </View>
 
-        <View style={styles.verse}>
-          <Text style={styles.verseText}>« Où laisserais-je ce peuple qui m'a été confié ? »</Text>
-          <Text style={styles.verseRef}>CARDINAL ÉMILE BIAYENDA, QUELQUES JOURS AVANT SON ASSASSINAT, MARS 1977</Text>
-        </View>
-
-        <View style={styles.cardinalCard}>
-          <View style={styles.cardinalPhoto}>
-            <Icon name="user-circle" size={40} color="rgba(255,255,255,0.4)" />
-            <Text style={styles.cardinalPhotoText}>Photo officielle à venir</Text>
+        <View style={styles.cardinal}>
+          <Text style={[t.sur, { color: d.accent }]}>NOTRE PASTEUR · 1927-1977</Text>
+          <Text style={[t.grand, { color: d.white, marginTop: 4, marginBottom: 14 }]}>Le cardinal Émile Biayenda</Text>
+          <View style={styles.portrait}>
+            <Icon name="user-circle" size={40} color={alpha(d.white, 0.4)} />
+            <Text style={[t.petit, { color: alpha(d.white, 0.7) }]}>Photo officielle à venir</Text>
           </View>
-          <Text style={styles.cardinalKicker}>NOTRE PASTEUR · 1927-1977</Text>
-          <Text style={styles.cardinalTitre}>Le Cardinal Émile Biayenda</Text>
-          <View style={styles.cardinalBox}>
-            <Text style={[styles.cardinalText, { marginBottom: 10 }]}>
-              Né en 1927 à Mpangala, dans la région du Pool, Émile Biayenda est ordonné prêtre en 1958.
-              Devenu archevêque de Brazzaville en 1971, il est créé cardinal par le pape Paul VI le 5 mars
-              1973 — le premier cardinal congolais de l'histoire.
-            </Text>
-            <Text style={[styles.cardinalText, { marginBottom: 10 }]}>
-              Le 22 mars 1977, quelques jours après l'assassinat du président Marien Ngouabi, il est enlevé
-              à son domicile, juste à côté de la cathédrale, puis tué dans la nuit par un groupe de
-              militaires — il avait 50 ans. Sa dépouille repose à la Cathédrale Sacré-Cœur de Brazzaville.
-            </Text>
-            <Text style={styles.cardinalText}>
-              En 1995, sa cause de béatification est officiellement ouverte à la demande du pape Jean-Paul
-              II. Le dossier, validé par Rome en 2015, continue d'être activement soutenu par l'Église et
-              les autorités congolaises.
-            </Text>
+          <Text style={styles.paragraphe}>
+            Né en 1927 à Mpangala, dans la région du Pool, Émile Biayenda est ordonné prêtre en 1958.
+            Devenu archevêque de Brazzaville en 1971, il est créé cardinal par le pape Paul VI le 5 mars
+            1973 — le premier cardinal congolais de l'histoire.
+          </Text>
+          <Text style={styles.paragraphe}>
+            Le 22 mars 1977, quelques jours après l'assassinat du président Marien Ngouabi, il est enlevé
+            à son domicile, juste à côté de la cathédrale, puis tué dans la nuit par un groupe de
+            militaires — il avait 50 ans. Sa dépouille repose à la cathédrale Sacré-Cœur de Brazzaville.
+          </Text>
+          <Text style={styles.paragraphe}>
+            En 1995, sa cause de béatification est officiellement ouverte à la demande du pape Jean-Paul
+            II. Le dossier, validé par Rome en 2015, continue d'être activement soutenu par l'Église et
+            les autorités congolaises.
+          </Text>
+          <View style={styles.parole}>
+            <Text style={styles.paroleTexte}>« Où laisserais-je ce peuple qui m'a été confié ? »</Text>
+            <Text style={[t.petit, { color: alpha(d.white, 0.75), marginTop: 6 }]}>Quelques jours avant son assassinat, mars 1977</Text>
           </View>
         </View>
-      </View>
+      </Cascade>
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({
-  intro: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 20 },
-  row: { flexDirection: 'row', gap: 16, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  annee: { fontFamily: fonts.heading, fontSize: 24, color: colors.chart2, minWidth: 64 },
-  titre: { fontFamily: fonts.heading, fontSize: 15, color: colors.foreground, marginBottom: 4 },
-  texte: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, lineHeight: 18 },
-  verse: { alignItems: 'center', paddingVertical: 24, marginTop: 8 },
-  verseText: { fontFamily: fonts.heading, fontSize: 15, color: colors.primary, fontStyle: 'italic', textAlign: 'center' },
-  verseRef: { fontFamily: fonts.sansBold, fontSize: 9, color: colors.accent, letterSpacing: 1, marginTop: 8 },
-  cardinalCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 20, marginTop: 8, marginBottom: 30 },
-  cardinalPhoto: { aspectRatio: 3 / 2, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 16 },
-  cardinalPhotoText: { fontFamily: fonts.sans, fontSize: 11, color: 'rgba(255,255,255,0.6)' },
-  cardinalKicker: { fontFamily: fonts.sansBold, fontSize: 10, color: colors.accent, letterSpacing: 1.5 },
-  cardinalTitre: { fontFamily: fonts.heading, fontSize: 20, color: '#fff', marginTop: 4, marginBottom: 12 },
-  cardinalBox: { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', borderRadius: radius.md, padding: 14 },
-  cardinalText: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.75)', lineHeight: 19 },
-})
+const useStyles = creerStyles((d, t) => ({
+  hero: { borderRadius: r['2xl'], overflow: 'hidden', backgroundColor: d.nuit },
+  heroVoile: { ...plein, padding: 18, justifyContent: 'flex-end' },
+  heroTitre: { fontFamily: f.bold, fontSize: 18, lineHeight: 25, color: d.white },
+  jalon: { width: 12, height: 12, borderRadius: 6, backgroundColor: d.accent, marginTop: 7 },
+  fil: { flex: 1, width: 2, backgroundColor: alpha(d.accent, 0.35), marginVertical: 4 },
+  annee: { fontFamily: f.extrabold, fontSize: 20, lineHeight: 26, color: d.or },
+  cardinal: { backgroundColor: d.primary, borderRadius: r['2xl'], padding: 20 },
+  portrait: { aspectRatio: 3 / 2, borderRadius: r.xl, borderWidth: 1.5, borderColor: alpha(d.white, 0.25), borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 16 },
+  paragraphe: { ...t.corps, color: alpha(d.white, 0.85), marginBottom: 12 },
+  parole: { borderTopWidth: 1, borderTopColor: alpha(d.white, 0.18), paddingTop: 16, marginTop: 4 },
+  paroleTexte: { fontFamily: f.semibold, fontSize: 18, lineHeight: 26, color: d.white },
+}))
