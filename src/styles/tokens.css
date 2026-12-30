@@ -63,8 +63,8 @@
   --liturgy-rose:   #e91e8c;
 
   /* ── Typographie ── */
-  --font-serif: 'EB Garamond', 'Georgia', serif;
-  --font-sans:  'Inter', system-ui, sans-serif;
+  --font-serif: var(--police-admin-titre), 'Georgia', serif;
+  --font-sans:  var(--police-admin-texte), system-ui, sans-serif;
 
   /* ── Shadows (légères — lisibilité soleil) ── */
   --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);

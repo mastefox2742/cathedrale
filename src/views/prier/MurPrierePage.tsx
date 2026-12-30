@@ -1,15 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Send, Lock } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from '../../lib/navigation'
 import { useAuth } from '../../contexts/AuthContext'
 import { getIntentionsPubliques, deposerIntention, prierPour, type PrayerIntention } from '../../services/prieres'
-import { PagePriere } from './PagePriere'
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-}
+import { CLE_BROUILLON_INTENTION, dateBrazzaville } from '../../lib/moment'
+import { Champ, Message, Page, Vide } from '../../components/Page'
 
 export function MurPrierePage() {
   const { user } = useAuth()
@@ -24,7 +20,19 @@ export function MurPrierePage() {
 
   useEffect(() => {
     getIntentionsPubliques().then(setIntentions).catch(() => setIntentions([]))
+    // Intention commencée sur l'accueil, ou avant de passer par la connexion.
+    queueMicrotask(() => {
+      try { setContenu(sessionStorage.getItem(CLE_BROUILLON_INTENTION) ?? '') } catch { /* stockage indisponible */ }
+    })
   }, [])
+
+  function ecrire(texte: string) {
+    setContenu(texte)
+    try {
+      if (texte) sessionStorage.setItem(CLE_BROUILLON_INTENTION, texte)
+      else sessionStorage.removeItem(CLE_BROUILLON_INTENTION)
+    } catch { /* stockage indisponible */ }
+  }
 
   async function prier(i: PrayerIntention) {
     if (dejaPrie.has(i.id)) return
@@ -35,14 +43,15 @@ export function MurPrierePage() {
     } catch { /* compteur indicatif */ }
   }
 
-  async function deposer() {
+  async function deposer(e: FormEvent) {
+    e.preventDefault()
     if (!user) { navigate('/connexion'); return }
     if (contenu.trim().length < 3) return
     setEnvoi(true)
     setNotice(null)
     try {
       await deposerIntention(user.id, contenu.trim(), isPublic, anonyme)
-      setContenu('')
+      ecrire('')
       setNotice('Votre intention a été confiée à la communauté. Que Dieu vous bénisse.')
       getIntentionsPubliques().then(setIntentions).catch(() => {})
     } catch {
@@ -53,50 +62,34 @@ export function MurPrierePage() {
   }
 
   return (
-    <PagePriere eyebrow="Communion de prière" titre={<>Mur <em style={{ color: 'var(--accent-light)', fontStyle: 'italic' }}>de prière</em></>}
-      intro="Confiez une intention à la communauté, et priez pour celles des autres.">
-        <div className="inner" style={{ maxWidth: 820 }}>
-
-          <div className="reveal" style={{ background: 'var(--surface)', border: '1px solid var(--border-accent)', padding: 24, marginBottom: 32 }}>
-            <textarea value={contenu} onChange={e => setContenu(e.target.value)} rows={3} maxLength={500}
-              placeholder="Écrivez votre intention de prière…" className="dark-input" style={{ width: '100%', resize: 'vertical', marginBottom: 12 }} />
-            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginBottom: 14 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-light)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} /> Afficher sur le mur de prière
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-light)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={anonyme} onChange={e => setAnonyme(e.target.checked)} /> Anonyme
-              </label>
-            </div>
-            {notice && <p style={{ fontSize: 12, color: 'var(--blue)', marginBottom: 12 }}>{notice}</p>}
-            <button onClick={deposer} disabled={envoi || (!!user && contenu.trim().length < 3)} className="btn-gold" style={{ width: '100%', justifyContent: 'center', opacity: envoi ? .6 : 1 }}>
-              {user ? <><Send size={14} /> {envoi ? 'Envoi…' : 'Confier mon intention'}</> : <><Lock size={14} /> Se connecter pour déposer une intention</>}
-            </button>
+    <Page etroit titre="Intentions de prière" intro="Confiez une intention, et priez pour celles des autres." retour={{ to: '/prier', label: 'Prier' }}>
+      <form onSubmit={deposer} className="formulaire">
+        <Champ label="Votre intention">{id => <textarea id={id} value={contenu} onChange={e => ecrire(e.target.value)} maxLength={500} className="saisie" />}</Champ>
+        {user && (
+          <div>
+            <label className="coche"><input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />Montrer mon intention sur cette page</label>
+            <label className="coche"><input type="checkbox" checked={anonyme} onChange={e => setAnonyme(e.target.checked)} />Ne pas afficher mon nom</label>
           </div>
+        )}
+        {notice && <Message erreur={notice.startsWith('Une erreur')}>{notice}</Message>}
+        <button type="submit" disabled={envoi || (!!user && contenu.trim().length < 3)} className="bouton">
+          {user ? (envoi ? 'Envoi…' : 'Confier mon intention') : 'Me connecter pour la confier'}
+        </button>
+        {!user && <p className="note">Un compte gratuit est demandé. Votre texte vous attendra ici après la connexion.</p>}
+      </form>
 
-          {intentions.length === 0 ? (
-            <p style={{ fontSize: 13, color: 'var(--text-light)' }}>Aucune intention publique pour le moment.</p>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-              {intentions.map(i => (
-                <div key={i.id} className="reveal" style={{ background: 'var(--surface)', border: '1px solid var(--border)', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <p style={{ fontSize: 13, color: 'var(--text)', fontStyle: 'italic', lineHeight: 1.7, flex: 1 }}>« {i.contenu} »</p>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 11, color: 'var(--text-light)' }}>{formatDate(i.created_at)}</span>
-                    <button onClick={() => prier(i)} disabled={dejaPrie.has(i.id)} style={{
-                      padding: '5px 12px', borderRadius: 'var(--r-full)', fontSize: 11, fontWeight: 700, cursor: dejaPrie.has(i.id) ? 'default' : 'pointer',
-                      border: '1.5px solid var(--border-accent)',
-                      background: dejaPrie.has(i.id) ? 'var(--primary)' : 'transparent',
-                      color: dejaPrie.has(i.id) ? '#fff' : 'var(--primary)',
-                    }}>
-                      🙏 {dejaPrie.has(i.id) ? 'Je prie' : 'Je prie pour'}{i.nb_prieres ? ` · ${i.nb_prieres}` : ''}
-                    </button>
-                  </div>
-                </div>
-              ))}
+      <section>
+        <h2>Prions ensemble</h2>
+        {intentions.length === 0 ? <Vide>Aucune intention n&apos;est publiée pour le moment. La vôtre peut être la première.</Vide> : intentions.map(i => (
+          <article key={i.id} className="priere-mur">
+            <div>
+              <p>{i.contenu}</p>
+              <small>{dateBrazzaville({ day: 'numeric', month: 'long' }, new Date(i.created_at))}{i.nb_prieres ? `, ${i.nb_prieres} ${i.nb_prieres > 1 ? 'personnes ont prié' : 'personne a prié'}` : ''}</small>
             </div>
-          )}
-        </div>
-    </PagePriere>
+            <button type="button" onClick={() => prier(i)} disabled={dejaPrie.has(i.id)} className="bouton clair">{dejaPrie.has(i.id) ? 'Merci' : 'Je prie'}</button>
+          </article>
+        ))}
+      </section>
+    </Page>
   )
 }

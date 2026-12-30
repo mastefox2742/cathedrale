@@ -62,14 +62,14 @@ export function DoubleAuthentification({ onSucces, texteBouton = 'Valider' }: { 
     onSucces()
   }
 
-  if (etape === 'chargement') return <p style={{ fontSize: 13, color: '#666', textAlign: 'center' }}>Préparation…</p>
-  if (etape === 'erreur') return <p style={{ fontSize: 13, color: '#c62828' }}>{erreur}</p>
+  if (etape === 'chargement') return <p style={{ fontSize: 16, color: '#666', textAlign: 'center' }}>Préparation…</p>
+  if (etape === 'erreur') return <p style={{ fontSize: 16, color: '#c62828' }}>{erreur}</p>
 
   return (
     <form onSubmit={valider} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {etape === 'enrolement' ? (
         <>
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: '#333' }}>
+          <p style={{ fontSize: 16, lineHeight: 1.6, color: '#333' }}>
             <strong>1.</strong> Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy…).<br />
             <strong>2.</strong> Scannez ce QR code avec l'application.<br />
             <strong>3.</strong> Saisissez le code à 6 chiffres qu'elle affiche.
@@ -80,13 +80,13 @@ export function DoubleAuthentification({ onSucces, texteBouton = 'Valider' }: { 
             </div>
           )}
           {secret && (
-            <p style={{ fontSize: 11, color: '#555', textAlign: 'center', wordBreak: 'break-all' }}>
+            <p style={{ fontSize: 14, color: '#555', textAlign: 'center', wordBreak: 'break-all' }}>
               Sans appareil photo, saisissez cette clé : <code style={{ fontWeight: 700 }}>{secret}</code>
             </p>
           )}
         </>
       ) : (
-        <p style={{ fontSize: 13, lineHeight: 1.6, color: '#333' }}>
+        <p style={{ fontSize: 16, lineHeight: 1.6, color: '#333' }}>
           Ouvrez votre application d'authentification et saisissez le code à 6 chiffres.
         </p>
       )}
@@ -95,7 +95,7 @@ export function DoubleAuthentification({ onSucces, texteBouton = 'Valider' }: { 
         inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="Code à 6 chiffres"
         autoFocus style={inputStyle}
       />
-      {erreur && <p style={{ fontSize: 12, color: '#c62828' }}>{erreur}</p>}
+      {erreur && <p style={{ fontSize: 15, color: '#c62828' }}>{erreur}</p>}
       <button type="submit" disabled={envoi} className="btn-primary" style={{ justifyContent: 'center', opacity: envoi ? .7 : 1 }}>
         {envoi ? 'Vérification…' : texteBouton}
       </button>

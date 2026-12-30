@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { Champ, Choix, Message, Page, Piege } from '../components/Page'
 import { useSearchParams } from '../lib/navigation'
 import {
   creerDemande, suivreDemande, TYPE_DEMANDE_LABELS, STATUT_DEMANDE_LABELS, CHAMPS_DEMARCHE,
@@ -28,8 +29,8 @@ export function DemarchesPage() {
 
   const champs = CHAMPS_DEMARCHE[type] ?? []
 
-  async function rechercherSuivi() {
-    if (!suiviRef.trim() || !suiviContact.trim()) return
+  async function rechercherSuivi(e: FormEvent) {
+    e.preventDefault()
     setSuiviEnCours(true)
     try { setSuivi((await suivreDemande(suiviRef, suiviContact)) ?? 'introuvable') }
     catch { setSuivi('introuvable') }
@@ -38,9 +39,10 @@ export function DemarchesPage() {
 
   const valide = nom.trim().length > 1 && contact.trim().length > 3 && message.trim().length > 5
 
-  async function handleSubmit() {
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
     if (societe) return // honeypot rempli → soumission ignorée silencieusement
-    if (!valide) return setError('Merci de renseigner votre nom, un contact et votre message.')
+    if (!valide) return setError('Il manque votre nom, un téléphone ou email, ou quelques mots sur votre demande.')
     setError('')
     setLoading(true)
     try {
@@ -49,6 +51,7 @@ export function DemarchesPage() {
       )
       const ref = await creerDemande({ type, nom: nom.trim(), contact: contact.trim(), message: message.trim(), details: remplis })
       setReference(ref)
+      window.scrollTo({ top: 0 })
     } catch {
       setError("Une erreur est survenue. Merci de réessayer dans un instant.")
     } finally {
@@ -58,146 +61,51 @@ export function DemarchesPage() {
 
   if (reference) {
     return (
-      <div className="page-hero" style={{ paddingBottom: 0 }}>
-        <div className="inner" style={{ position: 'relative', zIndex: 2, paddingTop: 'var(--space-xl)', paddingBottom: 'var(--space-xl)', maxWidth: 640, margin: '0 auto' }}>
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-md)', padding: 40, textAlign: 'center' }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>✝️</div>
-            <h2 style={{ fontFamily: 'var(--v2-font-serif)', fontSize: 24, color: 'var(--primary)', marginBottom: 4 }}>
-              Demande envoyée
-            </h2>
-            <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 20 }}>
-              Nous avons bien reçu votre demande « {TYPE_DEMANDE_LABELS[type]} ».
-            </p>
-            <div style={{
-              background: 'rgba(56,142,60,.08)', border: '1px solid rgba(56,142,60,.3)',
-              borderRadius: 'var(--r-md)', padding: '16px', marginBottom: 24,
-            }}>
-              <p style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>Votre référence de suivi</p>
-              <p style={{ fontFamily: 'var(--v2-font-serif)', fontSize: 20, fontWeight: 700, color: '#388E3C' }}>{reference}</p>
-            </div>
-            <p style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 24, lineHeight: 1.6 }}>
-              Un membre de la paroisse vous recontactera au contact indiqué. Conservez cette référence : elle permet de suivre votre demande sur cette page, avec votre contact.
-            </p>
-            <Link href="/horaires" className="btn-outline" style={{ width: '100%', justifyContent: 'center' }}>
-              Retour aux informations pratiques
-            </Link>
-          </div>
+      <Page etroit titre="Demande envoyée" intro={`Nous avons bien reçu votre demande : ${TYPE_DEMANDE_LABELS[type]}.`}>
+        <p>Votre numéro de suivi, à garder :</p>
+        <p className="reference">{reference}</p>
+        <p style={{ marginBottom: 28 }}>Une personne de la paroisse vous rappellera. Avec ce numéro et votre contact, vous pouvez suivre votre demande sur la page des démarches.</p>
+        <div className="rangee">
+          <Link href="/" className="bouton">Retour à l&apos;accueil</Link>
+          <button type="button" onClick={() => { setReference(''); setMessage(''); setDetails({}) }} className="bouton clair">Faire une autre demande</button>
         </div>
-      </div>
+      </Page>
     )
   }
 
   return (
-    <>
-      <div className="page-hero" style={{ textAlign: 'center' }}>
-        <div className="page-hero-content" style={{ textAlign: 'center', maxWidth: 'var(--max-w)', margin: '0 auto' }}>
-          <p className="page-hero-eyebrow" style={{ justifyContent: 'center' }}>Démarches pastorales</p>
-          <h1>Faire une <em style={{ color: 'var(--accent-light)', fontStyle: 'italic' }}>demande</em></h1>
-          <p style={{ marginTop: 16, fontSize: 15, color: 'var(--text-mid)', fontWeight: 300, maxWidth: 500, margin: '16px auto 0', lineHeight: 1.8 }}>
-            Baptême, mariage, obsèques, certificat, accompagnement… Choisissez votre demande et nous vous recontacterons.
-          </p>
+    <Page etroit titre="Faire une demande" intro="Baptême, mariage, obsèques, certificat, accompagnement. Écrivez-nous, la paroisse vous rappelle."
+      enTete={<div className="rangee"><a href="#suivi" className="bouton blanc">Suivre une demande déjà faite</a></div>}>
+      <form onSubmit={handleSubmit} className="formulaire">
+        <div className="champ">
+          <strong>Votre demande</strong>
+          <Choix label="Type de demande" valeur={type} onChange={t => { setType(t); setDetails({}) }}
+            options={(Object.entries(TYPE_DEMANDE_LABELS) as [TypeDemande, string][]).map(([cle, texte]) => ({ cle, texte }))} />
         </div>
-      </div>
+        <Champ label="Votre nom">{id => <input id={id} value={nom} onChange={e => setNom(e.target.value)} autoComplete="name" className="saisie" />}</Champ>
+        <Champ label="Votre téléphone ou email" aide="Pour que la paroisse puisse vous répondre">{id => <input id={id} value={contact} onChange={e => setContact(e.target.value)} className="saisie" />}</Champ>
+        {champs.map(c => (
+          <Champ key={c.cle} label={`${c.label} (facultatif)`}>{id => <input id={id} type={c.type ?? 'text'} value={details[c.cle] ?? ''} onChange={e => setDetails(d => ({ ...d, [c.cle]: e.target.value }))} className="saisie" />}</Champ>
+        ))}
+        <Champ label="Votre message" aide="Quelques mots suffisent : dates souhaitées, précisions utiles">{id => <textarea id={id} value={message} onChange={e => setMessage(e.target.value)} className="saisie" />}</Champ>
+        <Piege valeur={societe} onChange={setSociete} />
+        {error && <Message erreur>{error}</Message>}
+        <button type="submit" disabled={loading} className="bouton">{loading ? 'Envoi…' : 'Envoyer ma demande'}</button>
+        <p className="note">Vos informations servent uniquement à traiter cette demande.</p>
+      </form>
 
-      <div style={{ padding: 'var(--space-xl) 0' }}>
-        <div className="inner" style={{ maxWidth: 640, margin: '0 auto' }}>
-
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-light)', display: 'block', marginBottom: 8 }}>
-              Type de demande
-            </label>
-            <select value={type} onChange={e => { setType(e.target.value as TypeDemande); setDetails({}) }} className="dark-input">
-              {(Object.entries(TYPE_DEMANDE_LABELS) as [TypeDemande, string][]).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-light)', display: 'block', marginBottom: 8 }}>
-              Votre nom
-            </label>
-            <input value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom et prénom" className="dark-input" />
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-light)', display: 'block', marginBottom: 8 }}>
-              Contact (téléphone ou email)
-            </label>
-            <input value={contact} onChange={e => setContact(e.target.value)} placeholder="+242 06 000 00 00" className="dark-input" />
-          </div>
-
-          {champs.length > 0 && (
-            <fieldset style={{ border: '1px solid var(--border-accent)', padding: '18px 18px 4px', marginBottom: 20 }}>
-              <legend style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--accent-dark)', padding: '0 6px' }}>
-                {TYPE_DEMANDE_LABELS[type]} — informations utiles
-              </legend>
-              {champs.map(c => (
-                <div key={c.cle} style={{ marginBottom: 14 }}>
-                  <label htmlFor={`champ-${c.cle}`} style={{ fontSize: 12, color: 'var(--text-mid)', display: 'block', marginBottom: 6 }}>{c.label}</label>
-                  <input id={`champ-${c.cle}`} type={c.type ?? 'text'} value={details[c.cle] ?? ''}
-                    onChange={e => setDetails(d => ({ ...d, [c.cle]: e.target.value }))} className="dark-input" />
-                </div>
-              ))}
-            </fieldset>
+      <section id="suivi">
+        <h2>Suivre ma demande</h2>
+        <form onSubmit={rechercherSuivi} className="formulaire">
+          <Champ label="Numéro de suivi" aide="Il commence par SC-">{id => <input id={id} value={suiviRef} onChange={e => setSuiviRef(e.target.value)} required className="saisie" />}</Champ>
+          <Champ label="Téléphone ou email donné dans la demande">{id => <input id={id} value={suiviContact} onChange={e => setSuiviContact(e.target.value)} required className="saisie" />}</Champ>
+          <button type="submit" disabled={suiviEnCours} className="bouton clair">{suiviEnCours ? 'Recherche…' : 'Voir où en est ma demande'}</button>
+          {suivi === 'introuvable' && <Message erreur>Nous ne trouvons pas de demande avec ce numéro et ce contact.</Message>}
+          {suivi && suivi !== 'introuvable' && (
+            <Message>{TYPE_DEMANDE_LABELS[suivi.type]} : {STATUT_DEMANDE_LABELS[suivi.statut]}. Dernière mise à jour le {new Date(suivi.updatedAt).toLocaleDateString('fr-FR')}.</Message>
           )}
-
-          <div style={{ marginBottom: 8 }}>
-            <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-light)', display: 'block', marginBottom: 8 }}>
-              Votre message
-            </label>
-            <textarea
-              value={message} onChange={e => setMessage(e.target.value)} rows={5}
-              placeholder="Décrivez votre demande (dates souhaitées, précisions utiles…)"
-              className="dark-input" style={{ resize: 'vertical' }}
-            />
-          </div>
-
-          {/* Honeypot anti-spam — champ caché, un bot le remplira */}
-          <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
-            <label htmlFor="societe">Ne pas remplir</label>
-            <input id="societe" tabIndex={-1} autoComplete="off" value={societe} onChange={e => setSociete(e.target.value)} />
-          </div>
-
-          {error && (
-            <p style={{ fontSize: 13, color: '#c62828', marginBottom: 16, marginTop: 8 }}>{error}</p>
-          )}
-
-          <button
-            onClick={handleSubmit}
-            disabled={loading || !valide}
-            className="btn-gold"
-            style={{ width: '100%', justifyContent: 'center', marginTop: 16, opacity: (loading || !valide) ? .5 : 1, cursor: (loading || !valide) ? 'not-allowed' : 'pointer' }}
-          >
-            {loading ? 'Envoi…' : 'Envoyer ma demande'}
-          </button>
-          <p style={{ fontSize: 11, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.5 }}>
-            Vos informations sont utilisées uniquement pour traiter votre demande pastorale.
-          </p>
-
-          {/* ══ SUIVI D'UNE DEMANDE ══ */}
-          <div id="suivi" style={{ marginTop: 'var(--space-xl)', background: 'var(--bg-alt)', border: '1px solid var(--border-accent)', padding: 24 }}>
-            <span className="section-label">Suivre ma demande</span>
-            <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '8px 0 16px', lineHeight: 1.6 }}>
-              Saisissez la référence reçue et le contact indiqué lors de votre demande. Connecté à votre Espace Membre, vous retrouvez aussi vos demandes dans votre profil.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 12 }}>
-              <input value={suiviRef} onChange={e => setSuiviRef(e.target.value)} placeholder="Référence (SC-…)" className="dark-input" aria-label="Référence de la demande" />
-              <input value={suiviContact} onChange={e => setSuiviContact(e.target.value)} placeholder="Téléphone ou email" className="dark-input" aria-label="Contact indiqué" />
-            </div>
-            <button onClick={rechercherSuivi} disabled={suiviEnCours || !suiviRef.trim() || !suiviContact.trim()} className="btn-outline" style={{ fontSize: 10 }}>
-              {suiviEnCours ? 'Recherche…' : 'Voir le statut'}
-            </button>
-            {suivi === 'introuvable' && <p style={{ fontSize: 13, color: '#c62828', marginTop: 12 }}>Aucune demande ne correspond à cette référence et ce contact.</p>}
-            {suivi && suivi !== 'introuvable' && (
-              <p style={{ fontSize: 14, color: 'var(--text)', marginTop: 12 }}>
-                {TYPE_DEMANDE_LABELS[suivi.type]} : <strong style={{ color: 'var(--primary)' }}>{STATUT_DEMANDE_LABELS[suivi.statut]}</strong>
-                <span style={{ fontSize: 12, color: 'var(--text-light)' }}> · reçue le {new Date(suivi.createdAt).toLocaleDateString('fr-FR')}, mise à jour le {new Date(suivi.updatedAt).toLocaleDateString('fr-FR')}</span>
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    </>
+        </form>
+      </section>
+    </Page>
   )
 }

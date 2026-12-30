@@ -30,8 +30,20 @@ const nextConfig = {
     ],
   },
   async redirects() {
-    // Ancienne page « Médias & Lives » remplacée par la chaîne (Médiation / TV).
-    return [{ source: '/evenements', destination: '/tv', permanent: true }]
+    // Anciennes pages réunies lors de la refonte du site : les liens partagés restent valables.
+    return Object.entries({
+      '/evenements': '/tv',
+      '/abonnements': '/annonces',
+      '/se-convertir': '/decouvrir-la-foi',
+      '/approfondir': '/decouvrir-la-foi',
+      '/temoignages': '/decouvrir-la-foi',
+      '/vie-spirituelle': '/prier',
+      '/prier/neuvaines': '/prier',
+      '/prier/liturgie-des-heures': '/liturgie',
+      '/prier/groupes': '/groupes',
+      '/jeunesse': '/groupes',
+      '/histoire-archidiocese': '/archidiocese',
+    }).map(([source, destination]) => ({ source, destination, permanent: true }))
   },
   async headers() {
     return [

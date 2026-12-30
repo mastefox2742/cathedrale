@@ -8,8 +8,8 @@ export type TypeParcours = 'decouvrir' | 'conversion' | 'approfondir' | 'neuvain
 
 export const TYPE_PARCOURS: Record<TypeParcours, { label: string; route: string; titre: string; accroche: string }> = {
   decouvrir: { label: 'Découvrir la foi', route: '/decouvrir-la-foi', titre: 'Je découvre la foi', accroche: 'Pour les curieux, ceux qui cherchent, ceux qui doutent.' },
-  conversion: { label: 'Conversion & catéchuménat', route: '/se-convertir', titre: 'Je veux me convertir', accroche: 'Devenir chrétien : les étapes, des témoignages, un accompagnement.' },
-  approfondir: { label: 'Approfondir', route: '/approfondir', titre: 'Je veux approfondir ma foi', accroche: 'Bible, doctrine, vie spirituelle, engagement.' },
+  conversion: { label: 'Conversion & catéchuménat', route: '/decouvrir-la-foi', titre: 'Je veux me convertir', accroche: 'Devenir chrétien : les étapes, des témoignages, un accompagnement.' },
+  approfondir: { label: 'Approfondir', route: '/decouvrir-la-foi', titre: 'Je veux approfondir ma foi', accroche: 'Bible, doctrine, vie spirituelle, engagement.' },
   neuvaine: { label: 'Neuvaine', route: '/prier', titre: 'Neuvaines', accroche: 'Neuf jours de prière confiante.' },
   retraite: { label: 'Retraite en ligne', route: '/prier', titre: 'Retraites en ligne', accroche: 'Quelques jours pour se poser avec Dieu.' },
   formation_staff: { label: 'Formation du staff', route: '/connexion', titre: 'Formations obligatoires', accroche: 'Pour les catéchistes et encadrants.' },
@@ -20,9 +20,9 @@ export type AppelAction = 'aucun' | 'parler_pretre' | 'commencer_parcours' | 'de
 export const APPEL_ACTION: Record<AppelAction, { label: string; to: string | null }> = {
   aucun: { label: 'Aucun', to: null },
   parler_pretre: { label: 'Parler à un prêtre', to: '/demarches?type=accompagnement' },
-  commencer_parcours: { label: 'Commencer un autre parcours', to: '/approfondir' },
+  commencer_parcours: { label: 'Commencer un autre parcours', to: '/decouvrir-la-foi' },
   demarche: { label: 'Faire une demande (baptême…)', to: '/demarches?type=bapteme' },
-  prier: { label: 'Déposer une intention de prière', to: '/prier' },
+  prier: { label: 'Déposer une intention de prière', to: '/prier/mur' },
 }
 
 export interface Parcours {

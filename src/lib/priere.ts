@@ -11,7 +11,7 @@ export const OFFICES = [
 
 export type OfficeKey = typeof OFFICES[number]['key']
 
-export interface PartieOffice { titre: string; html: string }
+export interface PartieOffice { titre: string; sousTitre: string; html: string }
 
 const BALISES_AUTORISEES = new Set(['P', 'BR', 'H4', 'H5', 'U', 'STRONG', 'EM', 'B', 'I', 'SPAN'])
 
@@ -36,20 +36,43 @@ function assainir(source: Element): string {
   return out.innerHTML
 }
 
-export async function chargerOffice(office: OfficeKey): Promise<PartieOffice[]> {
-  const date = new Date().toISOString().slice(0, 10)
-  const url = `/api/aelf?date=${date}&office=${office}`
-  const res = await fetch(url)
+/** Textes du jour publiés par AELF : la messe ou un office. */
+export async function chargerTextes(date: string, office: OfficeKey | 'messe'): Promise<PartieOffice[]> {
+  const res = await fetch(`/api/aelf?date=${date}&office=${office}`)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const doc = new DOMParser().parseFromString(await res.text(), 'text/html')
   return Array.from(doc.querySelectorAll('.lecture')).map(el => {
     const clone = el.cloneNode(true) as Element
     const titre = clone.querySelector('h4')?.textContent?.trim() ?? ''
+    // Messe : le premier h5 porte le verset clé et la référence.
+    const h5 = office === 'messe' ? clone.querySelector('h5') : null
+    const sousTitre = h5?.textContent?.trim() ?? ''
+    h5?.remove()
     clone.querySelector('h4')?.remove()
     clone.querySelectorAll('.lecture_link').forEach(x => x.remove())
-    return { titre, html: assainir(clone) }
+    return { titre, sousTitre, html: assainir(clone) }
   }).filter(p => p.html.trim().length > 0)
 }
+
+/** Verset clé et référence de l'Évangile du jour, parmi les textes de la messe. */
+export function versetDe(textes: PartieOffice[]): { verset: string; reference: string } | null {
+  const evangile = textes.find(l => /[ée]vangile/i.test(l.titre))
+  const m = evangile && /^«\s*(.+?)\s*»\s*\((.+)\)$/.exec(evangile.sousTitre)
+  return m ? { verset: m[1], reference: m[2] } : null
+}
+
+// ── Prières de toujours ─────────────────────────────────────────────────────
+
+export const PRIERES = {
+  signe: { nom: 'Signe de croix', texte: ['Au nom du Père, et du Fils, et du Saint-Esprit. Amen.'] },
+  pater: { nom: 'Notre Père', texte: ["Notre Père, qui es aux cieux, que ton nom soit sanctifié, que ton règne vienne, que ta volonté soit faite sur la terre comme au ciel.", "Donne-nous aujourd'hui notre pain de ce jour. Pardonne-nous nos offenses, comme nous pardonnons aussi à ceux qui nous ont offensés. Et ne nous laisse pas entrer en tentation, mais délivre-nous du Mal. Amen."] },
+  ave: { nom: 'Je vous salue Marie', texte: ['Je vous salue Marie, pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni.', "Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l'heure de notre mort. Amen."] },
+  gloria: { nom: 'Gloire au Père', texte: ['Gloire au Père, et au Fils, et au Saint-Esprit. Comme il était au commencement, maintenant et toujours, pour les siècles des siècles. Amen.'] },
+  credo: { nom: 'Je crois en Dieu', texte: ["Je crois en Dieu, le Père tout-puissant, Créateur du ciel et de la terre. Et en Jésus Christ, son Fils unique, notre Seigneur, qui a été conçu du Saint-Esprit, est né de la Vierge Marie, a souffert sous Ponce Pilate, a été crucifié, est mort et a été enseveli, est descendu aux enfers, le troisième jour est ressuscité des morts, est monté aux cieux, est assis à la droite de Dieu le Père tout-puissant, d'où il viendra juger les vivants et les morts.", "Je crois en l'Esprit Saint, à la sainte Église catholique, à la communion des saints, à la rémission des péchés, à la résurrection de la chair, à la vie éternelle. Amen."] },
+  salve: { nom: 'Salut, ô Reine', texte: ["Salut, ô Reine, Mère de miséricorde, notre vie, notre douceur, notre espérance, salut ! Enfants d'Ève, malheureux exilés, nous élevons nos cris vers vous ; nous soupirons vers vous, gémissant et pleurant dans cette vallée de larmes.", "Ô vous, notre avocate, tournez vers nous vos regards miséricordieux. Et, après cet exil, montrez-nous Jésus, le fruit béni de vos entrailles, ô clémente, ô miséricordieuse, ô douce Vierge Marie. Amen."] },
+} as const
+
+export type ClePriere = keyof typeof PRIERES
 
 // ── Chapelet ────────────────────────────────────────────────────────────────
 
@@ -68,17 +91,13 @@ export function mysteresDuJour(jour: number) {
   return MYSTERES.glorieux
 }
 
-export const ETAPES_CHAPELET = [
-  'Signe de croix et Credo',
-  'Un Notre Père, trois Je vous salue Marie, un Gloire au Père',
-  'Pour chaque mystère : annoncer le mystère, un Notre Père, dix Je vous salue Marie, un Gloire au Père',
-  'Terminer par le Salve Regina',
-]
+export interface EtapeChapelet { priere: ClePriere; /** Numéro du mystère (0 à 4), absent au début et à la fin. */ mystere?: number; /** Grain en cours et nombre de grains, pour les Je vous salue Marie. */ grain?: number; sur?: number }
 
-/** Office le plus adapté à l'heure qu'il est. */
-export function officeDuMoment(heure = new Date().getHours()): OfficeKey {
-  if (heure < 11) return 'laudes'
-  if (heure < 16) return 'sexte'
-  if (heure < 20) return 'vepres'
-  return 'complies'
-}
+const aves = (sur: number, mystere?: number): EtapeChapelet[] => Array.from({ length: sur }, (_, i) => ({ priere: 'ave', mystere, grain: i + 1, sur }))
+
+/** Tout le chapelet, prière après prière. */
+export const ETAPES_CHAPELET: EtapeChapelet[] = [
+  { priere: 'signe' }, { priere: 'credo' }, { priere: 'pater' }, ...aves(3), { priere: 'gloria' },
+  ...[0, 1, 2, 3, 4].flatMap((mystere): EtapeChapelet[] => [{ priere: 'pater', mystere }, ...aves(10, mystere), { priere: 'gloria', mystere }]),
+  { priere: 'salve' }, { priere: 'signe' },
+]

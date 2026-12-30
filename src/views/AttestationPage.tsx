@@ -7,6 +7,7 @@ import { supabase } from '../services/supabase'
 import { getCoursById, type Cours } from '../services/catechisme'
 import { getMesFormations } from '../services/formationProgress'
 import { Attestation } from '../components/Attestation'
+import { Chargement } from '../components/Page'
 
 export function AttestationPage() {
   const { coursId } = useParams<{ coursId: string }>()
@@ -32,22 +33,22 @@ export function AttestationPage() {
   }, [session, coursId])
 
   if (loading || session === undefined) {
-    return <div style={{ padding: '80px 20px', textAlign: 'center' }}><div className="page-loader-ring" style={{ margin: '0 auto' }} /></div>
+    return <div className="cadre etroit attestation-info"><Chargement /></div>
   }
 
   if (!session) {
     return (
-      <div style={{ maxWidth: 480, margin: '80px auto', padding: '0 20px', textAlign: 'center', fontFamily: 'var(--v2-font-sans)' }}>
-        <p style={{ fontSize: 15, color: 'var(--text-light)' }}>Connectez-vous à votre Espace Membre pour accéder à votre attestation.</p>
+      <div className="cadre etroit attestation-info">
+        <p>Connectez-vous à votre compte pour voir votre attestation.</p>
       </div>
     )
   }
 
   if (!cours || !completedAt) {
     return (
-      <div style={{ maxWidth: 480, margin: '80px auto', padding: '0 20px', textAlign: 'center', fontFamily: 'var(--v2-font-sans)' }}>
-        <p style={{ fontSize: 15, color: 'var(--text-light)' }}>
-          Vous n'avez pas encore terminé ce parcours — l'attestation n'est disponible qu'une fois le parcours achevé.
+      <div className="cadre etroit attestation-info">
+        <p>
+          Vous n'avez pas encore terminé ce parcours. L&apos;attestation sera disponible quand vous l&apos;aurez achevé.
         </p>
       </div>
     )
@@ -57,7 +58,7 @@ export function AttestationPage() {
     <Attestation
       emetteur="Cathédrale Sacré-Cœur de Brazzaville"
       intitule="a suivi avec succès le parcours de catéchisme"
-      titre={`${cours.emoji} ${cours.titre}`}
+      titre={cours.titre}
       completedAt={completedAt}
     />
   )

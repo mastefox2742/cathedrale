@@ -1,12 +1,11 @@
 import { Suspense, type ReactNode } from 'react'
-import { Layout2 } from '../../components/layout/Layout2'
+import { Cadre } from '../../components/layout/Cadre'
+import { Chargement } from '../../components/Page'
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <Layout2>
-      <Suspense fallback={<div className="page-loader"><div className="page-loader-ring" /></div>}>
-        {children}
-      </Suspense>
-    </Layout2>
+    <Cadre>
+      <Suspense fallback={<div className="cadre page-corps"><Chargement /></div>}>{children}</Suspense>
+    </Cadre>
   )
 }

@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { getParcoursBySlug, getEtapes, getEtapesTerminees, type Parcours } from '../services/parcours'
 import { getParoisseById } from '../services/paroisses'
 import { Attestation } from '../components/Attestation'
+import { Chargement } from '../components/Page'
 
 const INTITULES: Record<Parcours['type'], string> = {
   decouvrir: 'a suivi avec succès le parcours de découverte de la foi',
@@ -37,24 +38,24 @@ export function ParcoursAttestationPage() {
       }
       if (p.parishId) {
         const par = await getParoisseById(p.parishId).catch(() => null)
-        if (par) setEmetteur(`${par.nom} · Brazzaville`)
+        if (par) setEmetteur(`${par.nom}, Brazzaville`)
       }
     }).finally(() => setLoading(false))
   }, [slug, user, authLoading])
 
   if (loading || authLoading) {
-    return <div style={{ padding: '80px 20px', textAlign: 'center' }}><div className="page-loader-ring" style={{ margin: '0 auto' }} /></div>
+    return <div className="cadre etroit attestation-info"><Chargement /></div>
   }
 
   if (!user || !parcours || !completedAt) {
     return (
-      <div style={{ maxWidth: 480, margin: '80px auto', padding: '0 20px', textAlign: 'center', fontFamily: 'var(--v2-font-sans)' }}>
-        <p style={{ fontSize: 15, color: 'var(--text-light)', marginBottom: 20 }}>
+      <div className="cadre etroit attestation-info">
+        <p>
           {!user
-            ? 'Connectez-vous à votre Espace Membre pour accéder à votre attestation.'
+            ? 'Connectez-vous à votre compte pour voir votre attestation.'
             : "L'attestation n'est disponible qu'une fois toutes les étapes du parcours terminées."}
         </p>
-        <Link href={user ? `/parcours/${slug}` : '/connexion'} className="btn-gold">{user ? 'Reprendre le parcours' : 'Se connecter'}</Link>
+        <Link href={user ? `/parcours/${slug}` : '/connexion'} className="bouton">{user ? 'Reprendre le parcours' : 'Se connecter'}</Link>
       </div>
     )
   }
@@ -63,7 +64,7 @@ export function ParcoursAttestationPage() {
     <Attestation
       emetteur={emetteur}
       intitule={INTITULES[parcours.type]}
-      titre={`${parcours.emoji} ${parcours.titre}`}
+      titre={parcours.titre}
       completedAt={completedAt}
       signataire={parcours.type === 'formation_staff' ? 'Le responsable' : "L'accompagnateur"}
     />

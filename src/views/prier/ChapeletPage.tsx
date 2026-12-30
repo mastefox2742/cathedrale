@@ -1,36 +1,60 @@
 'use client'
 
-import { PagePriere } from './PagePriere'
-import { mysteresDuJour, ETAPES_CHAPELET } from '../../lib/priere'
+import { useRef, useState } from 'react'
+import Link from 'next/link'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Page } from '../../components/Page'
+import { ETAPES_CHAPELET, mysteresDuJour, PRIERES } from '../../lib/priere'
+import { jourBrazzaville } from '../../lib/moment'
+import { nomDuJour } from '../../lib/horaires'
 
+const DERNIERE = ETAPES_CHAPELET.length - 1
+
+/** Chapelet guidé : une prière à la fois, un grain à la fois. */
 export function ChapeletPage() {
-  const mysteres = mysteresDuJour(new Date().getDay())
+  const m = mysteresDuJour(jourBrazzaville())
+  const [n, setN] = useState(0)
+  const haut = useRef<HTMLElement>(null)
+  const { priere, mystere, grain, sur } = ETAPES_CHAPELET[n]
+
+  function aller(vers: number) {
+    setN(Math.min(DERNIERE, Math.max(0, vers)))
+    const r = haut.current?.getBoundingClientRect()
+    if (r && r.top < 0) haut.current?.scrollIntoView()
+  }
+
   return (
-    <PagePriere eyebrow="Le chapelet du jour" titre={<>Prier <em style={{ color: 'var(--accent-light)', fontStyle: 'italic' }}>le chapelet</em></>}
-      intro="Méditer la vie du Christ avec Marie, en suivant les mystères proposés pour ce jour.">
-        <div className="inner grid-2" style={{ gap: 'clamp(24px,5vw,64px)', alignItems: 'start' }}>
-          <div className="reveal">
-            <span className="section-label">Le chapelet du jour</span>
-            <h2 style={{ fontFamily: 'var(--v2-font-serif)', fontSize: 'clamp(24px,3vw,36px)', fontWeight: 700, color: 'var(--text)', marginBottom: 16 }}>📿 {mysteres.nom}</h2>
-            <ol style={{ paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {mysteres.liste.map((m, i) => (
-                <li key={m} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '14px 18px', background: 'var(--bg-alt)', border: '1px solid var(--border)' }}>
-                  <span style={{ fontFamily: 'var(--v2-font-serif)', fontSize: 20, fontWeight: 700, color: 'var(--blue)', minWidth: 22 }}>{i + 1}</span>
-                  <span style={{ fontSize: 14, color: 'var(--text)' }}>{m}</span>
-                </li>
-              ))}
-            </ol>
+    <Page titre="Le chapelet" intro={`Ce ${nomDuJour()}, nous méditons les ${m.nom.toLowerCase()}.`} retour={{ to: '/prier', label: 'Prier' }}>
+      <div className="chapelet">
+        <section className="chapelet-priere" ref={haut} aria-label="Prière en cours">
+          <p className="chapelet-mystere">{mystere === undefined ? (n < 8 ? 'Pour commencer' : 'Pour finir') : `${mystere + 1}. ${m.liste[mystere]}`}</p>
+          <div aria-live="polite">
+            <h2>{PRIERES[priere].nom}{grain && <span className="invisible">, {grain} sur {sur}</span>}</h2>
+            <div className="lecture">{PRIERES[priere].texte.map(p => <p key={p}>{p}</p>)}</div>
           </div>
-          <div className="reveal" style={{ background: 'var(--bg-alt)', border: '1px solid var(--border-accent)', padding: 28 }}>
-            <span className="section-label">Comment prier le chapelet</span>
-            <ol style={{ margin: '12px 0 0 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {ETAPES_CHAPELET.map(e => <li key={e} style={{ fontSize: 13, color: 'var(--text-mid)', lineHeight: 1.7 }}>{e}</li>)}
-            </ol>
-            <blockquote style={{ fontFamily: 'var(--v2-font-serif)', fontStyle: 'italic', fontSize: 14, color: 'var(--text-mid)', lineHeight: 1.8, borderLeft: '3px solid var(--blue)', paddingLeft: 16, marginTop: 20 }}>
-              Je vous salue Marie, pleine de grâce ; le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni. Sainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l'heure de notre mort. Amen.
-            </blockquote>
+          <div className="grains" aria-hidden="true">
+            {sur && Array.from({ length: sur }, (_, i) => <i key={i} className={i < grain! ? 'dit' : ''} />)}
           </div>
-        </div>
-    </PagePriere>
+          <div className="chapelet-boutons">
+            <button type="button" className="bouton contour" onClick={() => aller(n - 1)} disabled={n === 0}><ArrowLeft size={22} aria-hidden="true" />Avant</button>
+            {n < DERNIERE
+              ? <button type="button" className="bouton or" onClick={() => aller(n + 1)}>{n === 0 ? 'Commencer' : 'Continuer'}<ArrowRight size={22} aria-hidden="true" /></button>
+              : <Link href="/prier" className="bouton or">Terminer</Link>}
+          </div>
+          <div className="chapelet-avance" aria-hidden="true"><i style={{ transform: `scaleX(${n / DERNIERE})` }} /></div>
+        </section>
+
+        <section>
+          <h2>{m.nom}</h2>
+          <ol className="mysteres">
+            {m.liste.map((x, i) => (
+              <li key={x} className={mystere === i ? 'actuel' : undefined}>
+                <button type="button" aria-current={mystere === i ? 'step' : undefined} onClick={() => aller(ETAPES_CHAPELET.findIndex(e => e.mystere === i))}>{x}</button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </Page>
   )
 }

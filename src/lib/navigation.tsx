@@ -52,7 +52,7 @@ export function NavLink({ to, end, children, style, ...rest }: NavLinkProps) {
   const isActive = end || to === '/' ? pathname === to : pathname === to || pathname.startsWith(`${to}/`)
   const s = typeof style === 'function' ? style({ isActive }) : style
   return (
-    <Link href={to} style={s} aria-current={isActive ? 'page' : undefined} {...rest}>
+    <Link href={to} prefetch={to === '/connexion' ? false : undefined} style={s} aria-current={isActive ? 'page' : undefined} {...rest}>
       {children}
     </Link>
   )

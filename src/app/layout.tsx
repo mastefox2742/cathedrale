@@ -1,8 +1,16 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { headers } from 'next/headers'
+import { EB_Garamond, Figtree, Inter, Marcellus } from 'next/font/google'
 import { Providers } from './providers'
 import '../index.css'
+
+// Polices hébergées avec le site (site public : Marcellus pour les titres, Figtree, EB Garamond pour les lectures ; administration : EB Garamond + Inter).
+const texte = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--police-texte', display: 'swap' })
+const titre = Marcellus({ subsets: ['latin', 'latin-ext'], weight: '400', variable: '--police-titre', display: 'swap' })
+const adminTitre = EB_Garamond({ subsets: ['latin'], variable: '--police-admin-titre', display: 'swap', preload: false })
+const adminTexte = Inter({ subsets: ['latin'], variable: '--police-admin-texte', display: 'swap', preload: false })
+const polices = [texte, titre, adminTitre, adminTexte].map(p => p.variable).join(' ')
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://cathedrale.vercel.app'),
@@ -10,7 +18,7 @@ export const metadata: Metadata = {
     default: 'Archidiocèse de Brazzaville',
     template: '%s · Archidiocèse de Brazzaville',
   },
-  description: "Plateforme de l'Archidiocèse de Brazzaville : évangélisation, médiation vidéo, catéchèse, prière et vie des paroisses.",
+  description: "Plateforme de l'Archidiocèse de Brazzaville : horaires des messes, prière, catéchèse, vidéos et vie des paroisses.",
   keywords: ['archidiocèse', 'brazzaville', 'congo', 'cathédrale', 'sacré-cœur', 'liturgie', 'catéchèse', 'évangélisation', 'église catholique'],
   applicationName: 'Archidiocèse de Brazzaville',
   appleWebApp: { capable: true, title: 'Archidiocèse', statusBarStyle: 'black-translucent' },
@@ -31,7 +39,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1565C0',
+  themeColor: '#062F52',
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -39,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // le nonce de la Content-Security-Policy (src/proxy.ts) sur ses scripts.
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
-    <html lang="fr">
+    <html lang="fr" className={polices}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

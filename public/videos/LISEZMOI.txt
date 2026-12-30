@@ -1,8 +1,10 @@
-Déposer ici la vidéo de présentation de l'archidiocèse sous le nom :
-
-    archidiocese.mp4
+Vidéo de présentation de l'archidiocèse (facultative)
 
 Format conseillé : MP4 (H.264), sans son, 1920x1080 ou 1280x720,
-20 à 60 secondes, moins de 15 Mo. Elle tourne en boucle dans le bandeau
-de la page d'accueil. Tant qu'elle est absente, la photo de la cathédrale
-est affichée.
+20 à 60 secondes, moins de 15 Mo. Déposer le fichier ici puis indiquer son
+adresse dans la variable NEXT_PUBLIC_HERO_VIDEO_URL
+(exemple : /videos/presentation.mp4). Sans cette variable, la photo de la
+cathédrale est affichée sur l'accueil.
+
+archidiocese.mp4 porte le filigrane TikTok de son auteur (@ariss.vision) :
+obtenir son accord et une version sans filigrane avant de la réutiliser.

@@ -95,7 +95,7 @@ export function AdminStandardsPage() {
           {isDiocesanAdmin(droits.roles) && archidiocese && (
             <div className="card" style={{ padding: 20, marginBottom: 24 }}>
               <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 20, color: 'var(--primary)', marginBottom: 12 }}>
-                Histoire de l&apos;archidiocèse <a href="/histoire-archidiocese" target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--primary)', fontFamily: 'var(--font-sans)' }}>voir la page ↗</a>
+                Histoire de l&apos;archidiocèse <a href="/histoire" target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--primary)', fontFamily: 'var(--font-sans)' }}>voir la page ↗</a>
               </h2>
               <FField label="Présentation (une phrase, reprise sur l'accueil)">
                 <textarea value={presentation} onChange={e => setPresentation(e.target.value)} rows={2} style={{ ...inp, resize: 'vertical' }} />
